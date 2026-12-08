@@ -4,6 +4,7 @@ use crate::cassandra_sys::CassWriteType_;
 #[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
 #[allow(missing_docs)] // Meanings are defined in CQL documentation.
 #[allow(non_camel_case_types)] // Names are traditional.
+#[non_exhaustive]
 pub enum WriteType {
     UNKNOWN,
     SIMPLE,
@@ -26,4 +27,4 @@ enhance_nullary_enum!(WriteType, CassWriteType_, {
 (CAS, CASS_WRITE_TYPE_CAS, "CAS"),
 (VIEW, CASS_WRITE_TYPE_VIEW, "VIEW"),
 (CDC, CASS_WRITE_TYPE_CDC, "CDC"),
-});
+}, unknown => UNKNOWN);

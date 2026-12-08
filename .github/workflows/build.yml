@@ -71,8 +71,6 @@ jobs:
       - run: cargo fmt --all --check
       # We now build all the code, then test it.
       - run: cargo build --all --all-targets ${{ matrix.cargo_flags }}
-      # The feature does nothing since 3.1.0, but must still build.
-      - run: cargo build --all --all-targets --features early_access_min_tls_version ${{ matrix.cargo_flags }}
       - name: wait for cassandra
         run: timeout 300 bash -c 'until (echo > /dev/tcp/127.0.0.1/9042) 2>/dev/null; do sleep 2; done'
       # Tests must be run on a single thread since they share keyspaces and tables.

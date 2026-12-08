@@ -86,28 +86,29 @@ pub(crate) trait CassErrorExt {
     fn to_error(&self) -> Error;
 }
 
+/// The driver's description of an error code. The driver returns an empty string
+/// for a code it does not know, so fall back to the raw code.
+fn error_description(rc: CassError_) -> String {
+    let message = unsafe { CStr::from_ptr(cass_error_desc(rc)) }
+        .to_string_lossy()
+        .into_owned();
+    if message.is_empty() {
+        format!("Unrecognized error code {:#x}", rc.0)
+    } else {
+        message
+    }
+}
+
 impl CassErrorExt for CassError_ {
     fn to_result<T>(&self, default: T) -> Result<T> {
-        unsafe {
-            match *self {
-                CASS_OK => Ok(default),
-                _ => {
-                    let message = CStr::from_ptr(cass_error_desc(*self))
-                        .to_string_lossy()
-                        .into_owned();
-                    Err(ErrorKind::CassError(CassErrorCode::build(*self), message).into())
-                }
-            }
+        match *self {
+            CASS_OK => Ok(default),
+            _ => Err(self.to_error()),
         }
     }
 
     fn to_error(&self) -> Error {
-        unsafe {
-            let message = CStr::from_ptr(cass_error_desc(*self))
-                .to_string_lossy()
-                .into_owned();
-            ErrorKind::CassError(CassErrorCode::build(*self), message).into()
-        }
+        ErrorKind::CassError(CassErrorCode::build(*self), error_description(*self)).into()
     }
 }
 
@@ -249,6 +250,11 @@ pub enum CassErrorCode {
     SSL_PROTOCOL_ERROR,
     SSL_CLOSED,
     // deliberately omits LAST_ENTRY
+    /// An error code that this version of the crate does not know, for example a
+    /// server error code that a newer protocol version added. It holds the raw
+    /// driver error code; for a server error, the low 24 bits are the code that
+    /// the server sent.
+    UNRECOGNIZED(u32),
 }
 
 enhance_nullary_enum!(CassErrorCode, CassError_, {
@@ -312,7 +318,7 @@ enhance_nullary_enum!(CassErrorCode, CassError_, {
     (SSL_IDENTITY_MISMATCH, CASS_ERROR_SSL_IDENTITY_MISMATCH, "SSL_IDENTITY_MISMATCH"),
     (SSL_PROTOCOL_ERROR, CASS_ERROR_SSL_PROTOCOL_ERROR, "SSL_PROTOCOL_ERROR"),
     (SSL_CLOSED, CASS_ERROR_SSL_CLOSED, "SSL_CLOSED"),
-}, omit { CASS_OK, CASS_ERROR_LAST_ENTRY });
+}, omit { CASS_OK, CASS_ERROR_LAST_ENTRY }, unrecognized => UNRECOGNIZED);
 
 /// Extract an optional C string lossily (i.e., using a replacement char for non-UTF-8 sequences).
 pub(crate) unsafe fn get_lossy_string<F>(get: F) -> Option<String>
@@ -343,6 +349,40 @@ mod tests {
             CassError_::CASS_ERROR_LIB_INVALID_DATA => (),
             e => panic!("Unexpected return value {:?}", e),
         }
+    }
+
+    /// A server error code that the driver passes through but the crate does not
+    /// list (protocol v5 CDC_WRITE_FAILURE) must not be undefined behaviour.
+    #[test]
+    pub fn test_unrecognized_error_code() {
+        let raw = CassError_(CassError_::CASS_ERROR_SERVER_SERVER_ERROR.0 | 0x1600);
+        let code = CassErrorCode::build(raw);
+        assert_eq!(code, CassErrorCode::UNRECOGNIZED(0x0200_1600));
+        assert_eq!(code.inner(), raw);
+        assert_eq!(code.to_string(), "UNRECOGNIZED(0x2001600)");
+        assert!(!CassErrorCode::variants().contains(&code));
+        match *raw.to_error().kind() {
+            ErrorKind::CassError(c, ref message) => {
+                assert_eq!(c, code);
+                assert_eq!(message, "Unrecognized error code 0x2001600");
+            }
+            ref e => panic!("Unexpected error {:?}", e),
+        }
+    }
+
+    /// Unlisted values of the other enums read from the driver map to UNKNOWN.
+    #[test]
+    pub fn test_unlisted_values_are_unknown() {
+        use crate::cassandra::consistency::Consistency;
+        use crate::cassandra::value::ValueType;
+        use crate::cassandra::write_type::WriteType;
+        use crate::cassandra_sys::{CassConsistency_, CassValueType_, CassWriteType_};
+        assert_eq!(
+            Consistency::build(CassConsistency_(0x1234)),
+            Consistency::UNKNOWN
+        );
+        assert_eq!(ValueType::build(CassValueType_(30)), ValueType::UNKNOWN);
+        assert_eq!(WriteType::build(CassWriteType_(99)), WriteType::UNKNOWN);
     }
 
     /// Test the enhance_nullary_enum! macro `omit` functionality works correctly.

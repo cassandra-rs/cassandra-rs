@@ -8,14 +8,12 @@ use crate::cassandra::iterator::{MapIterator, SetIterator, UserTypeIterator};
 use crate::cassandra::util::{Protected, ProtectedInner};
 use crate::cassandra::uuid::Uuid;
 use crate::cassandra::value::Value;
-use crate::cassandra_sys::cass_false;
 use crate::cassandra_sys::cass_iterator_free;
 use crate::cassandra_sys::cass_iterator_from_row;
 use crate::cassandra_sys::cass_iterator_get_column;
 use crate::cassandra_sys::cass_iterator_next;
 use crate::cassandra_sys::cass_row_get_column;
 use crate::cassandra_sys::cass_row_get_column_by_name_n;
-use crate::cassandra_sys::cass_true;
 use crate::cassandra_sys::CassIterator as _CassIterator;
 use crate::cassandra_sys::CassRow as _Row;
 use crate::LendingIterator;
@@ -408,9 +406,9 @@ impl LendingIterator for RowIterator<'_> {
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(Value::build(cass_iterator_get_column(self.0))),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(Value::build(cass_iterator_get_column(self.0))),
             }
         }
     }

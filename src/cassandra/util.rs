@@ -41,35 +41,43 @@ pub(crate) trait ProtectedWithSession<T>: ProtectedInner<T> {
     fn session(&self) -> &Session;
 }
 
-/// Enhance a nullary enum as follows:
+/// Enhance an enum that mirrors a driver enum, as follows:
 ///
 /// * `Display` / `to_string`
 /// * `FromStr` / `parse` (with just a simple `String` as error type)
-/// * Interconvert with another type (via `Protected`).
-/// * `variants` yields an array of all variants.
+/// * Interconvert with the driver type (via `Protected`).
+/// * `variants` yields an array of all nullary variants.
 ///
-/// Only works for nullary enums, i.e., ones where no variants have any arguments.
+/// The driver types are newtype structs with associated constants, so a value
+/// from the driver can be one that the header does not list. By default,
+/// `Protected::build` panics for such a value; use this only for types that are
+/// never read from the driver. Otherwise give one of:
+///
+/// * `unknown => Variant`: map any unlisted value to the existing nullary `Variant`.
+/// * `unrecognized => Variant`: the enum has a `Variant(u32)` variant, which keeps
+///   the raw value. It is printed as `Variant(0x...)`, and converts back to the same
+///   raw value. It is not included in `variants` and cannot be parsed.
 ///
 /// # Syntax
 ///
 /// ```ignore
-/// enhance_nullary_enum(ThisEnum, ThatEnum, {
+/// enhance_nullary_enum!(ThisEnum, ThatEnum, {
 ///     (ThisVariant1, ThatVariant1, "StringName1"),
 ///     (ThisVariant2, ThatVariant2, "StringName2"),
 ///     ...
-/// }, omit { ThatVariantOmit1, ThatVariantOmit2 });
+/// }, omit { ThatVariantOmit1, ThatVariantOmit2 }, unrecognized => Other);
 /// ```
 /// where
 ///
 /// * `ThisEnum` is the name of the type being enhanced.
-/// * `ThatEnum` is the name of the inner type wrapped by `ThisEnum`.
-/// * Then all variants of `ThisEnum` are listed:
+/// * `ThatEnum` is the name of the driver type wrapped by `ThisEnum`.
+/// * Then all nullary variants of `ThisEnum` are listed:
 ///   * `ThisVariant`i is the name of the variant.
-///   * `ThatVariant`i is the name of the corresponding variant of `ThatEnum`.
+///   * `ThatVariant`i is the name of the corresponding constant of `ThatEnum`.
 ///   * `StringName`i is the desired string representation of the enum for parsing and printing.
-/// * The `omit` section is optional; any variants of `ThatEnum` listed here
-///   cause `Protected::build` to panic.
-///
+/// * The `omit` section is optional; any constants of `ThatEnum` listed here
+///   cause `Protected::build` to panic, because they are never valid for `ThisEnum`.
+/// * At most one of `unknown` and `unrecognized` is given, as above.
 
 // We attempted to use the `macro-attr` crate to achieve this more naturally, but sadly
 // identifier-concatenation functionality is not yet available in stable Rust
@@ -82,12 +90,19 @@ pub(crate) trait ProtectedWithSession<T>: ProtectedInner<T> {
 macro_rules! enhance_nullary_enum {
     ( $this_name:ident, $that_name: ident, {
         $( ($this:ident, $that:ident, $name:expr), )*
-        } $( , omit { $( $not_that:ident ),* } )* ) => {
+        }
+        $( , omit { $( $not_that:ident ),* } )?
+        $( , unknown => $unknown:ident )?
+        $( , unrecognized => $unrecognized:ident )?
+    ) => {
         impl ::std::fmt::Display for $this_name {
             fn fmt(&self, f: &mut ::std::fmt::Formatter) -> ::std::result::Result<(), ::std::fmt::Error> {
-                write!(f, "{}", match *self {
-                    $( $this_name::$this => $name, )*
-                })
+                match *self {
+                    $( $this_name::$this => f.write_str($name), )*
+                    $( $this_name::$unrecognized(raw) => {
+                        write!(f, "{}({:#x})", stringify!($unrecognized), raw)
+                    } )?
+                }
             }
         }
 
@@ -105,16 +120,23 @@ macro_rules! enhance_nullary_enum {
         impl $crate::cassandra::util::ProtectedInner<$that_name> for $this_name {
             fn inner(&self) -> $that_name {
                 match *self {
-                    $( $this_name::$this => $that_name::$that ),*
+                    $( $this_name::$this => $that_name::$that, )*
+                    $( $this_name::$unrecognized(raw) => $that_name(raw as _), )?
                 }
             }
         }
 
         impl $crate::cassandra::util::Protected<$that_name> for $this_name {
+            #[allow(unreachable_code)] // The panic is unreachable with a fallback.
             fn build(inner: $that_name) -> Self {
                 match inner {
                     $( $that_name::$that => $this_name::$this, )*
-                    $($( $that_name::$not_that => panic!(stringify!(Unexpected variant $that_name::$not_that)), )*)*
+                    $($( $that_name::$not_that => panic!(stringify!(Unexpected variant $that_name::$not_that)), )*)?
+                    _ => {
+                        $( return $this_name::$unknown; )?
+                        $( return $this_name::$unrecognized(inner.0 as u32); )?
+                        panic!("Unexpected value {} for {}", inner.0, stringify!($this_name))
+                    }
                 }
             }
         }
