@@ -344,21 +344,26 @@ async fn test_decimal_round_trip() -> Result<()> {
             let txt: String = row.get_by_name("txt").unwrap();
             let dec: BigDecimal = row.get_by_name("dec").unwrap();
 
+            // Compare the digits and the scale. Display is not enough: newer
+            // bigdecimal versions print a zero with any scale as "0".
+            let expected = BigDecimal::from_str(&txt).unwrap();
             assert_eq!(
-                txt,
-                dec.to_string(),
+                dec.as_bigint_and_exponent(),
+                expected.as_bigint_and_exponent(),
                 "Decimal test for literal CQL ({}):  {} and {}",
                 key,
                 txt,
-                dec.to_string()
+                dec
             );
         }
     }
 
     // compare "driver value" to "driver value"
     for (key, value) in decimal_values.iter() {
-        let mut s =
-            session.statement("INSERT INTO examples.basic (key, txt, dec) VALUES ('{}', '{}', ?);");
+        let mut s = session.statement(format!(
+            "INSERT INTO examples.basic (key, txt, dec) VALUES ('{}', '{}', ?);",
+            key, value
+        ));
         let dec = BigDecimal::from_str(value).unwrap();
         s.bind(0, &dec)?;
         s.execute().await?;
@@ -375,13 +380,16 @@ async fn test_decimal_round_trip() -> Result<()> {
             let txt: String = row.get_by_name("txt").unwrap();
             let dec: BigDecimal = row.get_by_name("dec").unwrap();
 
+            // Compare the digits and the scale. Display is not enough: newer
+            // bigdecimal versions print a zero with any scale as "0".
+            let expected = BigDecimal::from_str(&txt).unwrap();
             assert_eq!(
-                txt,
-                dec.to_string(),
+                dec.as_bigint_and_exponent(),
+                expected.as_bigint_and_exponent(),
                 "Decimal test for driver ({}):  {} and {}",
                 key,
                 txt,
-                dec.to_string()
+                dec
             );
         }
     }
