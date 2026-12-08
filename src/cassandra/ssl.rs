@@ -46,7 +46,7 @@ mod verify_flag_conversions {
 fn to_bitset(flags: &[SslVerifyFlag]) -> i32 {
     let mut res = 0;
     for f in flags.iter() {
-        res |= f.inner() as u32;
+        res |= f.inner().0;
     }
     res as i32
 }

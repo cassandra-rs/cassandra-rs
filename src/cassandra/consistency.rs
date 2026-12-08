@@ -4,6 +4,7 @@ use crate::cassandra_sys::CassConsistency_;
 #[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
 #[allow(missing_docs)] // Meanings are defined in CQL documentation.
 #[allow(non_camel_case_types)] // Names are traditional.
+#[non_exhaustive]
 pub enum Consistency {
     UNKNOWN,
     ANY,
@@ -32,4 +33,4 @@ enhance_nullary_enum!(Consistency, CassConsistency_, {
     (SERIAL, CASS_CONSISTENCY_SERIAL, "SERIAL"),
     (LOCAL_SERIAL, CASS_CONSISTENCY_LOCAL_SERIAL, "LOCAL_SERIAL"),
     (LOCAL_ONE, CASS_CONSISTENCY_LOCAL_ONE, "LOCAL_ONE"),
-});
+}, unknown => UNKNOWN);
