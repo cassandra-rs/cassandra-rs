@@ -144,7 +144,11 @@ impl CassResult {
     ///   - `Ok(Some(Vec<u8>))` if there are more pages, and a paging state token.
     ///   - `Err(_)` if there was an error getting the paging state token.
     ///
-    /// [`set_paging_state_token`]: Statement::set_paging_state_token
+    /// <b>Warning:</b> The paging state should not be exposed to or come from
+    /// untrusted environments. The paging state could be spoofed and potentially
+    /// used to gain access to other data.
+    ///
+    /// [`set_paging_state_token`]: crate::Statement::set_paging_state_token
     pub fn paging_state_token(&self) -> Result<Option<Vec<u8>>> {
         if !self.has_more_pages() {
             return Ok(None);

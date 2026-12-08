@@ -323,7 +323,7 @@ impl Drop for Set {
 impl CassCollection for Set {
     type Value = _CassCollection;
 
-    /// create a new list
+    /// create a new set
     fn with_capacity(capacity: usize) -> Self {
         unsafe { Set::build(cass_collection_new(CASS_COLLECTION_TYPE_SET, capacity)) }
     }

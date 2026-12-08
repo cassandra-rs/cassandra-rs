@@ -121,10 +121,7 @@ impl Cluster {
     /// points. Passing an empty string will clear the contact points. White space
     /// is stripped from the contact points.
     ///
-    ///
-    /// {contact points: "127.0.0.1" "127.0.0.1,127.0.0.2", "server1.domain.com"}
-    ///
-    ///
+    /// Examples: `"127.0.0.1"`, `"127.0.0.1,127.0.0.2"`, `"server1.domain.com"`
     pub fn set_contact_points(&mut self, contact_points: &str) -> Result<&mut Self> {
         unsafe {
             let cp_ptr = contact_points.as_ptr() as *const c_char;
@@ -136,7 +133,8 @@ impl Cluster {
     /// Sets the local address to bind when connecting to the cluster,
     /// if desired.
     ///
-    /// Only numeric addresses are supported.
+    /// Pass an IP address, or an empty string for no binding. Only numeric
+    /// addresses are supported; no name resolution is done.
     pub fn set_local_address(&mut self, name: &str) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -163,6 +161,8 @@ impl Cluster {
     }
 
     /// Sets the secure connection bundle path for processing DBaaS credentials.
+    /// This pre-configures the cluster with the credentials that the DBaaS cloud
+    /// provider supplies. The path must be absolute.
     pub fn set_cloud_secure_connection_bundle(&mut self, path: &str) -> Result<&mut Self> {
         unsafe {
             let path_ptr = path.as_ptr() as *const c_char;
@@ -219,12 +219,13 @@ impl Cluster {
         connect_future.await
     }
 
-    /// Sets the protocol version. This will automatically downgrade to the lowest
-    /// supported protocol version.
+    /// Sets the protocol version. The driver will automatically downgrade to the
+    /// lowest protocol version that the server supports.
     ///
+    /// Driver 2.17 accepts versions 3 and 4 (and the DSE versions). Other values
+    /// return an error.
     ///
     /// Default: version 4
-    ///
     pub fn set_protocol_version(&mut self, protocol_version: CqlProtocol) -> Result<&mut Self> {
         unsafe { cass_cluster_set_protocol_version(self.0, protocol_version).to_result(self) }
     }
@@ -250,9 +251,8 @@ impl Cluster {
 
     /// Sets the size of the fixed size queue that stores events.
     ///
-    ///
-    /// Default: 8192
-    ///
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_queue_size_event(&mut self, queue_size: u32) -> Result<&mut Self> {
         unsafe { cass_cluster_set_queue_size_event(self.0, queue_size).to_result(self) }
     }
@@ -272,20 +272,20 @@ impl Cluster {
     /// Sets the maximum number of connections made to each server in each
     /// IO thread.
     ///
-    ///
-    /// Default: 2
-    ///
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_max_connections_per_host(&mut self, num_connections: u32) -> Result<&mut Self> {
         unsafe {
             cass_cluster_set_max_connections_per_host(self.0, num_connections).to_result(self)
         }
     }
 
-    /// Sets the amount of time to wait before attempting to reconnect.
+    /// Sets the amount of time to wait before attempting to reconnect, in milliseconds.
     ///
-    ///
-    /// Default: 1000ms
-    ///
+    /// Deprecated: use [`Cluster::set_constant_reconnect`] instead. Calling this
+    /// method replaces the default exponential reconnection policy with a constant
+    /// delay of `wait_time` milliseconds.
+    #[deprecated(note = "use set_constant_reconnect instead")]
     pub fn set_reconnect_wait_time(&mut self, wait_time: u32) -> &Self {
         unsafe {
             cass_cluster_set_reconnect_wait_time(self.0, wait_time);
@@ -294,21 +294,18 @@ impl Cluster {
     }
 
     /// Sets the maximum number of connections that will be created concurrently.
-    /// Connections are created when the current connections are unable to keep up with
-    /// request throughput.
     ///
-    ///
-    /// Default: 1
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_max_concurrent_creation(&mut self, num_connections: u32) -> Result<&mut Self> {
         unsafe { cass_cluster_set_max_concurrent_creation(self.0, num_connections).to_result(self) }
     }
 
     /// Sets the threshold for the maximum number of concurrent requests in-flight
-    /// on a connection before creating a new connection. The number of new connections
-    /// created will not exceed max_connections_per_host.
+    /// on a connection before creating a new connection.
     ///
-    ///
-    /// Default: 100
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_max_concurrent_requests_threshold(
         &mut self,
         num_requests: u32,
@@ -321,39 +318,35 @@ impl Cluster {
     /// Sets the maximum number of requests processed by an IO worker
     /// per flush.
     ///
-    ///
-    /// Default: 128
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_max_requests_per_flush(&mut self, num_requests: u32) -> Result<&mut Self> {
         unsafe { cass_cluster_set_max_requests_per_flush(self.0, num_requests).to_result(self) }
     }
 
     /// Sets the high water mark for the number of bytes outstanding
-    /// on a connection. Disables writes to a connection if the number
-    /// of bytes queued exceed this value.
+    /// on a connection.
     ///
-    ///
-    /// Default: 64KB
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_write_bytes_high_water_mark(&mut self, num_bytes: u32) -> Result<&mut Self> {
         unsafe { cass_cluster_set_write_bytes_high_water_mark(self.0, num_bytes).to_result(self) }
     }
 
     /// Sets the low water mark for the number of bytes outstanding
-    /// on a connection. Disables writes to a connection if the number
-    /// of bytes queued fall below this value.
+    /// on a connection.
     ///
-    ///
-    /// Default: 32KB
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_write_bytes_low_water_mark(&mut self, num_bytes: u32) -> Result<&mut Self> {
         unsafe { cass_cluster_set_write_bytes_low_water_mark(self.0, num_bytes).to_result(self) }
     }
 
     /// Sets the high water mark for the number of requests queued waiting
-    /// for a connection in a connection pool. Disables writes to a
-    /// host on an IO worker if the number of requests queued exceed this
-    /// value.
+    /// for a connection in a connection pool.
     ///
-    ///
-    /// Default: 256
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_pending_requests_high_water_mark(&mut self, num_requests: u32) -> Result<&mut Self> {
         unsafe {
             cass_cluster_set_pending_requests_high_water_mark(self.0, num_requests).to_result(self)
@@ -361,12 +354,10 @@ impl Cluster {
     }
 
     /// Sets the low water mark for the number of requests queued waiting
-    /// for a connection in a connection pool. After exceeding high water mark
-    /// requests, writes to a host will only resume once the number of requests
-    /// fall below this value.
+    /// for a connection in a connection pool.
     ///
-    ///
-    /// Default: 128
+    /// Deprecated: this setting has no effect in driver 2.10 and later.
+    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
     pub fn set_pending_requests_low_water_mark(&mut self, num_requests: u32) -> Result<&mut Self> {
         unsafe {
             cass_cluster_set_pending_requests_low_water_mark(self.0, num_requests).to_result(self)
@@ -385,7 +376,7 @@ impl Cluster {
     }
 
     /// Sets the timeout for waiting for a response from a node.
-    ///
+    /// A zero duration means no timeout.
     ///
     /// Default: 12000ms
     pub fn set_request_timeout(&mut self, timeout: Duration) -> &Self {
@@ -415,10 +406,13 @@ impl Cluster {
     ///
     /// This is the default reconnection policy.
     ///
-    ///
     /// Default:
-    /// - base_delay_ms: 2000ms
-    /// - max_delay_ms: 600000ms (10 minutes)
+    /// - `base_delay`: 2000ms
+    /// - `max_delay`: 600000ms (10 minutes)
+    ///
+    /// Both delays are used with millisecond precision. The driver ignores the call
+    /// (and keeps the previous policy) if either delay is 1ms or less, or if
+    /// `max_delay` is less than `base_delay`.
     ///
     /// <b>Note:</b> A random amount of jitter (+/- 15%) will be added to the pure
     /// exponential delay value. This helps to prevent situations where multiple
@@ -427,14 +421,14 @@ impl Cluster {
     /// than the max delay.
     pub fn set_exponential_reconnect(
         &mut self,
-        base_delay_ms: Duration,
-        max_delay_ms: Duration,
+        base_delay: Duration,
+        max_delay: Duration,
     ) -> &Self {
         unsafe {
             cass_cluster_set_exponential_reconnect(
                 self.0,
-                base_delay_ms.as_millis() as u64,
-                max_delay_ms.as_millis() as u64,
+                base_delay.as_millis() as u64,
+                max_delay.as_millis() as u64,
             );
         }
         self
@@ -489,6 +483,12 @@ impl Cluster {
     /// first connected contact point, and no remote hosts are considered in
     /// query plans. If relying on this mechanism, be sure to use only contact
     /// points from the local DC.
+    ///
+    /// `local_dc` must not be empty.
+    ///
+    /// The `used_hosts_per_remote_dc` and `allow_remote_dcs_for_local_cl`
+    /// parameters are deprecated in the driver: its remote DC settings are not
+    /// suitable for most scenarios that need DC failover. Pass `0` and `false`.
     pub fn set_load_balance_dc_aware<S>(
         &mut self,
         local_dc: &str,
@@ -516,13 +516,12 @@ impl Cluster {
 
     /// Configures the cluster to use token-aware request routing or not.
     ///
-    /// <b>Important:</b> Token-aware routing depends on keyspace information.
-    /// For this reason enabling token-aware routing will also enable the usage
-    /// of schema metadata.
-    ///
+    /// <b>Important:</b> Token-aware routing depends on keyspace metadata.
+    /// For this reason enabling token-aware routing will also enable retrieving
+    /// and updating keyspace schema metadata, even if
+    /// [`Cluster::set_use_schema`] disables the rest of the schema metadata.
     ///
     /// Default: true (enabled).
-    ///
     ///
     /// This routing policy composes the base routing policy, routing
     /// requests first to replicas on nodes considered 'local' by
@@ -581,13 +580,13 @@ impl Cluster {
     ///
     /// Defaults:
     ///
-    /// <ul>
-    ///   <li>exclusion_threshold: 2.0</li>
-    ///   <li>scale_ms: 100 milliseconds</li>
-    ///  <li>retry_period_ms: 10,000 milliseconds (10 seconds)</li>
-    ///  <li>update_rate_ms: 100 milliseconds</li>
-    ///  <li>min_measured: 50</li>
-    /// </ul>
+    /// - `exclusion_threshold`: 2.0
+    /// - `scale`: 100 milliseconds
+    /// - `retry_period`: 10,000 milliseconds (10 seconds)
+    /// - `update_rate`: 100 milliseconds
+    /// - `min_measured`: 50
+    ///
+    /// The durations are used with millisecond precision.
     pub fn set_latency_aware_routing_settings(
         &mut self,
         exclusion_threshold: f64,
@@ -609,9 +608,9 @@ impl Cluster {
         self
     }
 
-    /// /Sets/Appends whitelist hosts. The first call sets the whitelist hosts and
-    /// any subsequent calls appends additional hosts. Passing an empty string will
-    /// clear and disable the whitelist. White space is striped from the hosts.
+    /// Sets/Appends whitelist hosts. The first call sets the whitelist hosts and
+    /// any subsequent calls appends additional hosts. Passing an empty list will
+    /// clear and disable the whitelist. White space is stripped from the hosts.
     ///
     /// This policy filters requests to all other policies, only allowing requests
     /// to the hosts contained in the whitelist. Any host not in the whitelist will
@@ -619,7 +618,8 @@ impl Cluster {
     /// for ensuring that the driver will only connect to a predefined set of hosts.
     ///
     ///
-    /// Examples: "127.0.0.1" "127.0.0.1,127.0.0.2", "server1.domain.com"
+    /// The hosts must be IP addresses, for example `"127.0.0.1"`. Host names are
+    /// not resolved, so they never match a host.
     pub fn set_whitelist_filtering(&mut self, hosts: Vec<String>) -> &Self {
         let hosts = hosts.join(",");
         unsafe {
@@ -632,10 +632,9 @@ impl Cluster {
         self
     }
 
-    /// Enable/Disable Nagel's algorithm on connections.
+    /// Enable/Disable Nagle's algorithm on connections.
     ///
-    ///
-    /// <b>Default:</b> true (disables Nagel's algorithm).
+    /// <b>Default:</b> true (disables Nagle's algorithm).
     pub fn set_tcp_nodelay(&mut self, enable: bool) -> &Self {
         unsafe {
             cass_cluster_set_tcp_nodelay(self.0, if enable { cass_true } else { cass_false });
@@ -643,10 +642,11 @@ impl Cluster {
         self
     }
 
-    /// Enable/Disable TCP keep-alive
+    /// Enable/Disable TCP keep-alive. `delay` is the initial delay, used with second
+    /// precision, and is ignored when `enable` is false.
     ///
-    ///
-    /// Default: false (disabled).
+    /// Default: the C header says disabled, but driver 2.17 enables keep-alive by
+    /// default, with a delay of 0.
     pub fn set_tcp_keepalive(&mut self, enable: bool, delay: Duration) -> &Self {
         unsafe {
             cass_cluster_set_tcp_keepalive(
@@ -662,7 +662,8 @@ impl Cluster {
     /// unless overridden by setting the timestamp on a statement or a batch.
     ///
     ///
-    /// Default: server-side timestamp generator.
+    /// Default: a monotonically increasing, client-side timestamp generator (see
+    /// [`TimestampGen::gen_monotonic_new`]).
     pub fn set_timestamp_gen(&mut self, tsg: &TimestampGen) -> &mut Self {
         unsafe {
             cass_cluster_set_timestamp_gen(self.0, TimestampGen::inner(tsg));
@@ -673,13 +674,13 @@ impl Cluster {
     /// Sets the amount of time between heartbeat messages and controls the amount
     /// of time the connection must be idle before sending heartbeat messages. This
     /// is useful for preventing intermediate network devices from dropping
-    /// connections.
-    ///
+    /// connections. The interval is used with second precision. A zero interval
+    /// disables heartbeat messages.
     ///
     /// Default: 30 seconds
-    pub fn set_connection_heartbeat_interval(&mut self, hearbeat: Duration) -> &mut Self {
+    pub fn set_connection_heartbeat_interval(&mut self, heartbeat: Duration) -> &mut Self {
         unsafe {
-            cass_cluster_set_connection_heartbeat_interval(self.0, hearbeat.as_secs() as u32);
+            cass_cluster_set_connection_heartbeat_interval(self.0, heartbeat.as_secs() as u32);
             self
         }
     }
@@ -700,8 +701,8 @@ impl Cluster {
     /// a retry policy on a statement or a batch.
     ///
     ///
-    /// Default: The same policy as would be created by the function:
-    /// cass_retry_policy_default_new(). This policy will retry on a read timeout
+    /// Default: The same policy as would be created by
+    /// [`RetryPolicy::default_new`]. This policy will retry on a read timeout
     /// if there was enough replicas, but no data present, on a write timeout if a
     /// logged batch request failed to write the batch log, and on a unavailable
     /// error it retries using a new host. In all other cases the default policy
@@ -713,12 +714,16 @@ impl Cluster {
         }
     }
 
-    /// Enable/Disable retrieving and updating schema metadata. If disabled
-    /// this is allows the driver to skip over retrieving and updating schema
-    /// metadata, but it also disables the usage of token-aware routing and
-    /// cass_session_get_schema() will always return an empty object. This can be
-    /// useful for reducing the startup overhead of short-lived sessions.
+    /// Enable/Disable retrieving and updating schema metadata. If disabled, the
+    /// driver skips retrieving and updating the metadata for tables, columns,
+    /// user types, functions and aggregates, and [`Session::get_schema_meta`]
+    /// returns no metadata for them. This can be useful for reducing the startup
+    /// overhead of short-lived sessions.
     ///
+    /// This does not disable token-aware routing. If token-aware routing is
+    /// enabled (the default), the driver still retrieves and updates the keyspace
+    /// metadata that it needs. Older versions of this documentation said otherwise;
+    /// driver 2.4.3 and later behave as described here.
     ///
     /// Default: true (enabled).
     pub fn set_use_schema(&mut self, enabled: bool) -> &Self {

@@ -83,12 +83,12 @@ impl<'a> AggregateMeta<'a> {
         unsafe { ConstDataType::build(cass_aggregate_meta_argument_type(self.0, index)) }
     }
 
-    /// Gets the aggregate's argument return type.
+    /// Gets the return type of the aggregate.
     pub fn return_type(&self) -> ConstDataType<'a> {
         unsafe { ConstDataType::build(cass_aggregate_meta_return_type(self.0)) }
     }
 
-    /// Gets the aggregate's argument state type.
+    /// Gets the state type of the aggregate.
     pub fn state_type(&self) -> ConstDataType<'a> {
         unsafe { ConstDataType::build(cass_aggregate_meta_state_type(self.0)) }
     }

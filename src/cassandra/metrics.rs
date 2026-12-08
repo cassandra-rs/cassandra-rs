@@ -1,32 +1,56 @@
 use crate::cassandra_sys::CassMetrics as _CassMetrics;
 
 /// Metrics about the current session.
-#[allow(missing_docs)] // See DataStax docs
+///
+/// The latency fields come from a histogram of request latencies. By default the
+/// histogram covers the whole life of the session; see
+/// [`Cluster::set_histogram_refresh_interval`](crate::Cluster::set_histogram_refresh_interval).
 #[derive(Debug)]
 pub struct SessionMetrics {
+    /// Minimum request latency, in microseconds.
     pub min_us: u64,
+    /// Maximum request latency, in microseconds.
     pub max_us: u64,
+    /// Mean request latency, in microseconds.
     pub mean_us: u64,
+    /// Standard deviation of the request latency, in microseconds.
     pub stddev_us: u64,
+    /// Median request latency, in microseconds.
     pub median_us: u64,
+    /// 75th percentile request latency, in microseconds.
     pub percentile_75th_us: u64,
+    /// 95th percentile request latency, in microseconds.
     pub percentile_95th_us: u64,
+    /// 98th percentile request latency, in microseconds.
     pub percentile_98th_us: u64,
+    /// 99th percentile request latency, in microseconds.
     pub percentile_99th_us: u64,
+    /// 99.9th percentile request latency, in microseconds.
     pub percentile_999th_us: u64,
 
+    /// Mean request rate, in requests per second.
     pub mean_rate_per_sec: f64,
+    /// One-minute rate, in requests per second. (The field name has a typo.)
     pub one_minute_rate_per_seq: f64,
+    /// Five-minute rate, in requests per second.
     pub five_minute_rate_per_sec: f64,
+    /// Fifteen-minute rate, in requests per second.
     pub fifteen_minute_rate_per_sec: f64,
 
+    /// The total number of connections.
     pub total_connections: u64,
+    /// Deprecated in the driver; always the same as `total_connections`.
     pub available_connections: u64,
+    /// Deprecated in the driver; always 0.
     pub exceeded_pending_requests_water_mark: u64,
+    /// Deprecated in the driver; always 0.
     pub exceeded_write_bytes_water_mark: u64,
 
+    /// Number of connection timeouts.
     pub connection_timeouts: u64,
+    /// Deprecated in the driver; always 0.
     pub pending_request_timeouts: u64,
+    /// Number of request timeouts.
     pub request_timeouts: u64,
 }
 
