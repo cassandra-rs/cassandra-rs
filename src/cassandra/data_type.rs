@@ -19,7 +19,7 @@ use crate::cassandra_sys::cass_data_type_set_keyspace_n;
 use crate::cassandra_sys::cass_data_type_set_type_name_n;
 use crate::cassandra_sys::cass_data_type_sub_data_type;
 use crate::cassandra_sys::cass_data_type_sub_data_type_by_name_n;
-use crate::cassandra_sys::cass_data_sub_type_count;
+use crate::cassandra_sys::cass_data_type_sub_type_count;
 use crate::cassandra_sys::cass_data_type_sub_type_name;
 use crate::cassandra_sys::cass_data_type_type;
 use crate::cassandra_sys::cass_data_type_type_name;
@@ -236,7 +236,7 @@ impl DataType {
     ///
     /// <b>Note:</b> Only valid for UDT, tuple and collection data types.
     pub fn sub_type_count<S>(&self) -> usize {
-        unsafe { cass_data_sub_type_count(self.0) }
+        unsafe { cass_data_type_sub_type_count(self.0) }
     }
 
     /// Gets the sub-data type of a UDT (user defined type), tuple or collection at
