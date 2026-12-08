@@ -13,10 +13,12 @@ use crate::cassandra_sys::cass_cluster_set_cloud_secure_connection_bundle_no_ssl
 use crate::cassandra_sys::cass_cluster_set_connect_timeout;
 use crate::cassandra_sys::cass_cluster_set_connection_heartbeat_interval;
 use crate::cassandra_sys::cass_cluster_set_connection_idle_timeout;
+use crate::cassandra_sys::cass_cluster_set_constant_reconnect;
 use crate::cassandra_sys::cass_cluster_set_contact_points_n;
 use crate::cassandra_sys::cass_cluster_set_core_connections_per_host;
 use crate::cassandra_sys::cass_cluster_set_credentials_n;
 use crate::cassandra_sys::cass_cluster_set_exponential_reconnect;
+use crate::cassandra_sys::cass_cluster_set_histogram_refresh_interval;
 use crate::cassandra_sys::cass_cluster_set_latency_aware_routing;
 use crate::cassandra_sys::cass_cluster_set_latency_aware_routing_settings;
 use crate::cassandra_sys::cass_cluster_set_load_balance_dc_aware_n;
@@ -438,6 +440,18 @@ impl Cluster {
         self
     }
 
+    /// Configures the cluster to use a reconnection policy that waits a constant
+    /// time between each reconnection attempt. A zero delay reconnects immediately.
+    ///
+    /// The delay is used with millisecond precision. The default policy is
+    /// exponential; see [`Cluster::set_exponential_reconnect`].
+    pub fn set_constant_reconnect(&mut self, delay: Duration) -> &mut Self {
+        unsafe {
+            cass_cluster_set_constant_reconnect(self.0, delay.as_millis() as u64);
+        }
+        self
+    }
+
     /// Sets credentials for plain text authentication.
     pub fn set_credentials(&mut self, username: &str, password: &str) -> Result<&mut Self> {
         unsafe {
@@ -712,5 +726,23 @@ impl Cluster {
             cass_cluster_set_use_schema(self.0, if enabled { cass_true } else { cass_false });
         }
         self
+    }
+
+    /// Sets the minimum time after which the driver refreshes the latency
+    /// histograms in [`Session::get_metrics`]. The interval is used with
+    /// millisecond precision, and must be greater than zero.
+    ///
+    /// When metrics are requested after the interval has passed, the driver
+    /// rebuilds the histograms from the requests since the last refresh, and
+    /// returns that snapshot until the next refresh.
+    ///
+    /// Default: no refresh. The histograms cover the whole life of the session.
+    ///
+    /// Requires driver 2.17.0 or later.
+    pub fn set_histogram_refresh_interval(&mut self, interval: Duration) -> Result<&mut Self> {
+        unsafe {
+            cass_cluster_set_histogram_refresh_interval(self.0, interval.as_millis() as u32)
+                .to_result(self)
+        }
     }
 }

@@ -142,3 +142,38 @@ fn test_using_min_tls_version() {
     ssl.set_min_protocol_version(SslTlsVersion::CASS_SSL_VERSION_TLS1_2)
         .expect("Failed to set TLS Version");
 }
+
+#[test]
+fn test_histogram_refresh_interval() {
+    let mut cluster = Cluster::default();
+    cluster
+        .set_histogram_refresh_interval(std::time::Duration::ZERO)
+        .expect_err("A zero refresh interval should be rejected");
+    cluster
+        .set_histogram_refresh_interval(std::time::Duration::from_secs(1))
+        .expect("Failed to set the histogram refresh interval");
+}
+
+#[tokio::test]
+async fn test_histogram_refresh() -> Result<()> {
+    let mut cluster = Cluster::default();
+    cluster.set_contact_points("127.0.0.1")?;
+    cluster.set_load_balance_round_robin();
+    cluster.set_constant_reconnect(std::time::Duration::from_millis(500));
+    cluster.set_histogram_refresh_interval(std::time::Duration::from_millis(500))?;
+    let session = cluster.connect().await?;
+
+    for _ in 0..5 {
+        session
+            .execute("SELECT release_version FROM system.local")
+            .await?;
+    }
+    // After the interval, the next snapshot covers the queries above.
+    tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+    assert!(session.get_metrics().max_us > 0);
+
+    // After another interval with no queries, the next snapshot is empty.
+    tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+    assert_eq!(session.get_metrics().max_us, 0);
+    Ok(())
+}
