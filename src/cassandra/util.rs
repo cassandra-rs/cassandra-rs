@@ -17,6 +17,25 @@ pub(crate) trait Protected<T>: ProtectedInner<T> {
 
 /// `ProtectedWithSession` is a trait for types that wrap an inner value `T` and provide additional protection via a `Session`.
 /// Types that implement this trait must also implement the `ProtectedInner` trait.
+/// Build a slice from a pointer and length returned by the driver.
+///
+/// The driver leaves an out-parameter pointer NULL (with length 0) in some cases,
+/// for example for a null custom payload value or a missing metadata string.
+/// `slice::from_raw_parts` is undefined behaviour for a null pointer, even for
+/// length 0, so this returns an empty slice instead.
+///
+/// # Safety
+///
+/// If `data` is not null, it must be valid for reads of `len` elements for the
+/// lifetime `'a`, as for `slice::from_raw_parts`.
+pub(crate) unsafe fn raw_slice<'a, T>(data: *const T, len: usize) -> &'a [T] {
+    if data.is_null() {
+        &[]
+    } else {
+        std::slice::from_raw_parts(data, len)
+    }
+}
+
 pub(crate) trait ProtectedWithSession<T>: ProtectedInner<T> {
     fn build(inner: T, session: Session) -> Self;
     fn session(&self) -> &Session;

@@ -6,7 +6,7 @@ use crate::cassandra::data_type::ConstDataType;
 use crate::cassandra::error::*;
 use crate::cassandra::iterator::LendingIterator;
 use crate::cassandra::row::Row;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::ValueType;
 
 use crate::cassandra_sys::cass_false;
@@ -33,7 +33,6 @@ use std::fmt::Display;
 use std::fmt::Formatter;
 use std::marker::PhantomData;
 
-use std::slice;
 use std::str;
 
 /// The result of a query.
@@ -105,7 +104,7 @@ impl CassResult {
             cass_result_column_name(self.0, index, &mut name, &mut name_length)
                 .to_result(())
                 .and_then(|_| {
-                    let slice = slice::from_raw_parts(name as *const u8, name_length);
+                    let slice = raw_slice(name as *const u8, name_length);
                     Ok(str::from_utf8(slice)?)
                 })
         }
@@ -156,7 +155,7 @@ impl CassResult {
         unsafe {
             cass_result_paging_state_token(self.0, &mut token_ptr, &mut token_length)
                 .to_result(())
-                .map(|_| Some(slice::from_raw_parts(token_ptr as *const u8, token_length).to_vec()))
+                .map(|_| Some(raw_slice(token_ptr as *const u8, token_length).to_vec()))
         }
     }
 

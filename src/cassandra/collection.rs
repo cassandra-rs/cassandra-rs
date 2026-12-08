@@ -62,6 +62,8 @@ pub trait CassCollection: Sized {
     fn with_capacity(capacity: usize) -> Self;
 
     /// Creates a new collection from an existing data type.
+    ///
+    /// Panics if the data type is not a collection type.
     fn new_from_data_type(value: DataType, item_count: usize) -> Self;
 
     /// Gets the data type of a collection.
@@ -190,7 +192,7 @@ impl CassCollection for List {
 
     fn new_from_data_type(value: DataType, item_count: usize) -> Self {
         unsafe {
-            List(cass_collection_new_from_data_type(
+            List::build(cass_collection_new_from_data_type(
                 value.inner(),
                 item_count,
             ))
@@ -323,12 +325,12 @@ impl CassCollection for Set {
 
     /// create a new list
     fn with_capacity(capacity: usize) -> Self {
-        unsafe { Set(cass_collection_new(CASS_COLLECTION_TYPE_SET, capacity)) }
+        unsafe { Set::build(cass_collection_new(CASS_COLLECTION_TYPE_SET, capacity)) }
     }
 
     fn new_from_data_type(value: DataType, item_count: usize) -> Self {
         unsafe {
-            Set(cass_collection_new_from_data_type(
+            Set::build(cass_collection_new_from_data_type(
                 value.inner(),
                 item_count,
             ))
@@ -455,12 +457,12 @@ impl CassCollection for Map {
     type Value = _CassCollection;
 
     fn with_capacity(capacity: usize) -> Self {
-        unsafe { Map(cass_collection_new(CASS_COLLECTION_TYPE_MAP, capacity)) }
+        unsafe { Map::build(cass_collection_new(CASS_COLLECTION_TYPE_MAP, capacity)) }
     }
 
     fn new_from_data_type(value: DataType, item_count: usize) -> Self {
         unsafe {
-            Map(cass_collection_new_from_data_type(
+            Map::build(cass_collection_new_from_data_type(
                 value.inner(),
                 item_count,
             ))

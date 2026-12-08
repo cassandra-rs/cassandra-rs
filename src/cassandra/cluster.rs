@@ -44,7 +44,7 @@ use crate::cassandra_sys::cass_cluster_set_timestamp_gen;
 use crate::cassandra_sys::cass_cluster_set_token_aware_routing;
 use crate::cassandra_sys::cass_cluster_set_token_aware_routing_shuffle_replicas;
 use crate::cassandra_sys::cass_cluster_set_use_schema;
-use crate::cassandra_sys::cass_cluster_set_whitelist_filtering;
+use crate::cassandra_sys::cass_cluster_set_whitelist_filtering_n;
 use crate::cassandra_sys::cass_cluster_set_write_bytes_high_water_mark;
 use crate::cassandra_sys::cass_cluster_set_write_bytes_low_water_mark;
 use crate::cassandra_sys::cass_false;
@@ -607,8 +607,13 @@ impl Cluster {
     ///
     /// Examples: "127.0.0.1" "127.0.0.1,127.0.0.2", "server1.domain.com"
     pub fn set_whitelist_filtering(&mut self, hosts: Vec<String>) -> &Self {
+        let hosts = hosts.join(",");
         unsafe {
-            cass_cluster_set_whitelist_filtering(self.0, hosts.join(",").as_ptr() as *const c_char);
+            cass_cluster_set_whitelist_filtering_n(
+                self.0,
+                hosts.as_ptr() as *const c_char,
+                hosts.len(),
+            );
         }
         self
     }
