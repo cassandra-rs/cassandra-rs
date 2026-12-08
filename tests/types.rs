@@ -179,3 +179,23 @@ async fn test_histogram_refresh() -> Result<()> {
     assert_eq!(session.get_metrics().max_us, 0);
     Ok(())
 }
+
+#[test]
+fn test_data_type_names() -> Result<()> {
+    let mut udt = DataType::new_udt(2);
+    udt.set_type_name("address")?;
+    udt.set_keyspace("examples")?;
+    udt.add_sub_value_type_by_name("street", ValueType::TEXT)?;
+    udt.add_sub_value_type_by_name("zip", ValueType::INT)?;
+    assert_eq!(udt.get_type(), ValueType::UDT);
+    assert_eq!(udt.type_name()?, "address");
+    assert_eq!(udt.keyspace()?, "examples");
+    assert_eq!(udt.sub_type_count(), 2);
+    assert_eq!(udt.sub_type_name(1)?, "zip");
+    assert!(udt.sub_type_name(2).is_err());
+    assert!(udt.sub_data_type_by_name("street").is_some());
+    assert!(udt.sub_data_type_by_name("missing").is_none());
+    assert!(udt.sub_data_type(5).is_none());
+    assert!(udt.class_name().is_err());
+    Ok(())
+}

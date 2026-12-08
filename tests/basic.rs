@@ -58,9 +58,9 @@ async fn insert_into_basic_by_name(
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     ");
 
-    let ct_type = DataType::new_udt(2);
-    ct_type.add_sub_value_type_by_name::<&str>("dt", ValueType::DATE)?;
-    ct_type.add_sub_value_type_by_name::<&str>("tm", ValueType::TIME)?;
+    let mut ct_type = DataType::new_udt(2);
+    ct_type.add_sub_value_type_by_name("dt", ValueType::DATE)?;
+    ct_type.add_sub_value_type_by_name("tm", ValueType::TIME)?;
     let mut ct_udt = ct_type.new_user_type();
     ct_udt.set_uint32_by_name("dt", basic.ct.dt)?;
     ct_udt.set_int64_by_name("tm", basic.ct.tm)?;
@@ -90,9 +90,9 @@ async fn insert_into_basic(session: &Session, key: &str, basic: &Basic) -> Resul
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     ");
 
-    let ct_type = DataType::new_udt(2);
-    ct_type.add_sub_value_type_by_name::<&str>("dt", ValueType::DATE)?;
-    ct_type.add_sub_value_type_by_name::<&str>("tm", ValueType::TIME)?;
+    let mut ct_type = DataType::new_udt(2);
+    ct_type.add_sub_value_type_by_name("dt", ValueType::DATE)?;
+    ct_type.add_sub_value_type_by_name("tm", ValueType::TIME)?;
     let mut ct_udt = ct_type.new_user_type();
     ct_udt.set_uint32_by_name("dt", basic.ct.dt)?;
     ct_udt.set_int64_by_name("tm", basic.ct.tm)?;
