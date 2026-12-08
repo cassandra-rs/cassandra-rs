@@ -55,15 +55,16 @@ impl<'a> TableMeta<'a> {
         unsafe { ColumnIterator::build(cass_iterator_columns_from_table_meta(self.0)) }
     }
 
-    /// Gets the column metadata for the provided column name.
-    pub fn column_by_name(&self, name: &str) -> ColumnMeta<'a> {
-        // TODO: can return NULL
+    /// Gets the column metadata for the provided column name, or `None` if there
+    /// is no such column.
+    pub fn column_by_name(&self, name: &str) -> Option<ColumnMeta<'a>> {
         unsafe {
-            ColumnMeta::build(cass_table_meta_column_by_name_n(
+            let column = cass_table_meta_column_by_name_n(
                 self.0,
                 name.as_ptr() as *const c_char,
                 name.len(),
-            ))
+            );
+            (!column.is_null()).then(|| ColumnMeta::build(column))
         }
     }
 
@@ -84,10 +85,13 @@ impl<'a> TableMeta<'a> {
         unsafe { cass_table_meta_column_count(self.0) }
     }
 
-    /// Gets the column metadata for the provided index.
-    pub fn column(&self, index: usize) -> ColumnMeta<'a> {
-        // TODO: can return NULL
-        unsafe { ColumnMeta::build(cass_table_meta_column(self.0, index)) }
+    /// Gets the column metadata for the provided index, or `None` if the index is
+    /// out of range.
+    pub fn column(&self, index: usize) -> Option<ColumnMeta<'a>> {
+        unsafe {
+            let column = cass_table_meta_column(self.0, index);
+            (!column.is_null()).then(|| ColumnMeta::build(column))
+        }
     }
 
     /// Gets the number of columns for the table's partition key.

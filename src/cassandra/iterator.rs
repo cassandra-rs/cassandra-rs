@@ -10,7 +10,6 @@ use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::Value;
 
 // use cassandra_sys::CassIteratorType as _CassIteratorType;
-use crate::cassandra_sys::cass_false;
 use crate::cassandra_sys::CassIterator as _CassIterator;
 // use cassandra_sys::cass_iterator_type;
 use crate::cassandra_sys::cass_iterator_free;
@@ -28,7 +27,6 @@ use crate::cassandra_sys::cass_iterator_get_user_type_field_name;
 use crate::cassandra_sys::cass_iterator_get_user_type_field_value;
 use crate::cassandra_sys::cass_iterator_get_value;
 use crate::cassandra_sys::cass_iterator_next;
-use crate::cassandra_sys::cass_true;
 use crate::cassandra_sys::CassKeyspaceMeta;
 use crate::cassandra_sys::CassSchemaMeta;
 use crate::cassandra_sys::CassTableMeta;
@@ -105,9 +103,9 @@ impl LendingIterator for AggregateIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => {
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => {
                     let field_value = cass_iterator_get_aggregate_meta(self.0);
                     Some(AggregateMeta::build(field_value))
                 }
@@ -143,9 +141,9 @@ impl LendingIterator for UserTypeIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some((self.get_field_name(), self.get_field_value())),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some((self.get_field_name(), self.get_field_value())),
             }
         }
     }
@@ -200,9 +198,9 @@ impl LendingIterator for UserTypeMetaIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(ConstDataType::build(cass_iterator_get_user_type(self.0))),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(ConstDataType::build(cass_iterator_get_user_type(self.0))),
             }
         }
     }
@@ -250,9 +248,9 @@ impl LendingIterator for FunctionIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(FunctionMeta::build(cass_iterator_get_function_meta(self.0))),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(FunctionMeta::build(cass_iterator_get_function_meta(self.0))),
             }
         }
     }
@@ -285,9 +283,9 @@ impl LendingIterator for TableIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(TableMeta::build(cass_iterator_get_table_meta(self.0))),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(TableMeta::build(cass_iterator_get_table_meta(self.0))),
             }
         }
     }
@@ -320,9 +318,9 @@ impl LendingIterator for KeyspaceIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(KeyspaceMeta::build(cass_iterator_get_keyspace_meta(self.0))),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(KeyspaceMeta::build(cass_iterator_get_keyspace_meta(self.0))),
             }
         }
     }
@@ -355,9 +353,9 @@ impl LendingIterator for ColumnIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(ColumnMeta::build(cass_iterator_get_column_meta(self.0))),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(ColumnMeta::build(cass_iterator_get_column_meta(self.0))),
             }
         }
     }
@@ -394,9 +392,9 @@ impl LendingIterator for FieldIterator<'_> {
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => {
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => {
                     let mut name = std::ptr::null();
                     let mut name_length = 0;
                     cass_iterator_get_meta_field_name(self.0, &mut name, &mut name_length)
@@ -576,9 +574,9 @@ impl LendingIterator for SetIterator<'_> {
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(self.get_value()),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(self.get_value()),
             }
         }
     }
@@ -631,9 +629,9 @@ impl LendingIterator for MapIterator<'_> {
         Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(self.get_pair()),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(self.get_pair()),
             }
         }
     }

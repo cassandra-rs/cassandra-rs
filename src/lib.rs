@@ -44,7 +44,7 @@ pub use crate::cassandra::result::CassResult;
 pub use crate::cassandra::row::AsRustType;
 pub use crate::cassandra::row::Row;
 pub use crate::cassandra::schema::aggregate_meta::AggregateMeta;
-pub use crate::cassandra::schema::column_meta::ColumnMeta;
+pub use crate::cassandra::schema::column_meta::{ColumnMeta, ColumnType};
 pub use crate::cassandra::schema::function_meta::FunctionMeta;
 pub use crate::cassandra::schema::keyspace_meta::KeyspaceMeta;
 pub use crate::cassandra::schema::schema_meta::SchemaMeta;

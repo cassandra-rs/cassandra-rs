@@ -42,16 +42,13 @@ impl SchemaMeta {
         unsafe { cass_schema_meta_snapshot_version(self.0) }
     }
 
-    /// Gets the keyspace metadata for the provided keyspace name.
-    pub fn get_keyspace_by_name(&self, keyspace: &str) -> KeyspaceMeta {
-        // TODO: can return NULL
+    /// Gets the keyspace metadata for the provided keyspace name, or `None` if
+    /// there is no such keyspace.
+    pub fn get_keyspace_by_name(&self, keyspace: &str) -> Option<KeyspaceMeta<'_>> {
         unsafe {
             let keyspace_ptr = keyspace.as_ptr() as *const c_char;
-            KeyspaceMeta::build(cass_schema_meta_keyspace_by_name_n(
-                self.0,
-                keyspace_ptr,
-                keyspace.len(),
-            ))
+            let meta = cass_schema_meta_keyspace_by_name_n(self.0, keyspace_ptr, keyspace.len());
+            (!meta.is_null()).then(|| KeyspaceMeta::build(meta))
         }
     }
 

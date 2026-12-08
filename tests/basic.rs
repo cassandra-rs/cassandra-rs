@@ -58,9 +58,9 @@ async fn insert_into_basic_by_name(
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     ");
 
-    let ct_type = DataType::new_udt(2);
-    ct_type.add_sub_value_type_by_name::<&str>("dt", ValueType::DATE)?;
-    ct_type.add_sub_value_type_by_name::<&str>("tm", ValueType::TIME)?;
+    let mut ct_type = DataType::new_udt(2);
+    ct_type.add_sub_value_type_by_name("dt", ValueType::DATE)?;
+    ct_type.add_sub_value_type_by_name("tm", ValueType::TIME)?;
     let mut ct_udt = ct_type.new_user_type();
     ct_udt.set_uint32_by_name("dt", basic.ct.dt)?;
     ct_udt.set_int64_by_name("tm", basic.ct.tm)?;
@@ -90,9 +90,9 @@ async fn insert_into_basic(session: &Session, key: &str, basic: &Basic) -> Resul
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     ");
 
-    let ct_type = DataType::new_udt(2);
-    ct_type.add_sub_value_type_by_name::<&str>("dt", ValueType::DATE)?;
-    ct_type.add_sub_value_type_by_name::<&str>("tm", ValueType::TIME)?;
+    let mut ct_type = DataType::new_udt(2);
+    ct_type.add_sub_value_type_by_name("dt", ValueType::DATE)?;
+    ct_type.add_sub_value_type_by_name("tm", ValueType::TIME)?;
     let mut ct_udt = ct_type.new_user_type();
     ct_udt.set_uint32_by_name("dt", basic.ct.dt)?;
     ct_udt.set_int64_by_name("tm", basic.ct.tm)?;
@@ -673,7 +673,9 @@ async fn test_result() {
 async fn test_statement_timeout() {
     let session = help::create_test_session().await;
     let mut query = session.statement("SELECT * FROM system_schema.tables;");
-    query.set_statement_request_timeout(Some(Duration::from_millis(30000)));
+    query
+        .set_statement_request_timeout(Some(Duration::from_millis(30000)))
+        .unwrap();
     let result = query.execute().await.unwrap();
 
     assert_eq!("keyspace_name", result.column_name(0).unwrap());
@@ -712,7 +714,8 @@ async fn test_user_type_meta_iter() -> Result<()> {
     // The schema metadata is refreshed asynchronously after DDL.
     tokio::time::sleep(Duration::from_millis(500)).await;
     let schema = session.get_schema_meta();
-    let keyspace = schema.get_keyspace_by_name("examples");
+    let keyspace = schema.get_keyspace_by_name("examples").unwrap();
+    assert!(schema.get_keyspace_by_name("no_such_keyspace").is_none());
     let mut udts = keyspace.user_type_meta_iter();
     let mut count = 0;
     while let Some(udt) = udts.next() {
@@ -733,5 +736,26 @@ async fn test_whitelist_filtering() -> Result<()> {
     session
         .execute("SELECT release_version FROM system.local")
         .await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_column_type() -> Result<()> {
+    let session = help::create_test_session().await;
+    help::create_example_keyspace(&session).await;
+    create_basic_table(&session).await?;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let schema = session.get_schema_meta();
+    let keyspace = schema.get_keyspace_by_name("examples").unwrap();
+    let table = keyspace.table_by_name("basic").unwrap();
+    assert_eq!(
+        table.column_by_name("key").unwrap().get_type(),
+        ColumnType::PARTITION_KEY
+    );
+    assert_eq!(
+        table.column_by_name("txt").unwrap().get_type(),
+        ColumnType::REGULAR
+    );
+    assert!(table.column_by_name("no_such_column").is_none());
     Ok(())
 }

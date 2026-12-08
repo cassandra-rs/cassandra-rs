@@ -9,7 +9,6 @@ use crate::cassandra::row::Row;
 use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::ValueType;
 
-use crate::cassandra_sys::cass_false;
 use crate::cassandra_sys::cass_iterator_free;
 use crate::cassandra_sys::cass_iterator_from_result;
 use crate::cassandra_sys::cass_iterator_get_row;
@@ -115,10 +114,13 @@ impl CassResult {
         unsafe { ValueType::build(cass_result_column_type(self.0, index)) }
     }
 
-    /// Gets the column datatype at index for the specified result.
-    pub fn column_data_type(&self, index: usize) -> ConstDataType {
-        // TODO: can return NULL
-        unsafe { ConstDataType::build(cass_result_column_data_type(self.0, index)) }
+    /// Gets the column datatype at index for the specified result, or `None` if
+    /// the index is out of range.
+    pub fn column_data_type(&self, index: usize) -> Option<ConstDataType<'_>> {
+        unsafe {
+            let data_type = cass_result_column_data_type(self.0, index);
+            (!data_type.is_null()).then(|| ConstDataType::build(data_type))
+        }
     }
 
     /// Gets the first row of the result.
@@ -218,9 +220,9 @@ impl LendingIterator for ResultIterator<'_> {
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
-            match cass_iterator_next(self.0) {
-                cass_false => None,
-                cass_true => Some(self.get_row()),
+            match bool::from(cass_iterator_next(self.0)) {
+                false => None,
+                true => Some(self.get_row()),
             }
         }
     }

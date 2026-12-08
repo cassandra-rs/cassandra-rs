@@ -88,9 +88,8 @@ unsafe extern "C" fn slog_callback(log: *const CassLogMessage, data: *mut raw::c
         CassLogLevel_::CASS_LOG_WARN => warn!(logger, "{}", message; kv),
         CassLogLevel_::CASS_LOG_INFO => info!(logger, "{}", message; kv),
         CassLogLevel_::CASS_LOG_DEBUG => debug!(logger, "{}", message; kv),
-        CassLogLevel_::CASS_LOG_TRACE | CassLogLevel_::CASS_LOG_LAST_ENTRY => {
-            trace!(logger, "{}", message; kv)
-        }
+        // Treat any other value as the lowest level.
+        _ => trace!(logger, "{}", message; kv),
     };
 }
 
@@ -136,7 +135,8 @@ unsafe extern "C" fn log_callback(log: *const CassLogMessage, _data: *mut raw::c
         CassLogLevel_::CASS_LOG_WARN => Level::Warn,
         CassLogLevel_::CASS_LOG_INFO => Level::Info,
         CassLogLevel_::CASS_LOG_DEBUG => Level::Debug,
-        CassLogLevel_::CASS_LOG_TRACE | CassLogLevel_::CASS_LOG_LAST_ENTRY => Level::Trace,
+        // Treat any other value as the lowest level.
+        _ => Level::Trace,
     };
 
     logger().log(

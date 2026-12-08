@@ -9,11 +9,35 @@ use crate::cassandra_sys::cass_column_meta_name;
 use crate::cassandra_sys::cass_column_meta_type;
 use crate::cassandra_sys::cass_iterator_fields_from_column_meta;
 use crate::cassandra_sys::CassColumnMeta as _CassColumnMeta;
-use crate::cassandra_sys::CassColumnType as _CassColumnType;
+use crate::cassandra_sys::CassColumnType_;
 
 use std::marker::PhantomData;
 use std::os::raw::c_char;
 use std::str;
+
+/// The kind of a column in a table.
+#[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
+#[allow(missing_docs)] // Meanings are defined in CQL documentation.
+#[allow(non_camel_case_types)] // Names are traditional.
+#[non_exhaustive]
+pub enum ColumnType {
+    REGULAR,
+    PARTITION_KEY,
+    CLUSTERING_KEY,
+    STATIC,
+    COMPACT_VALUE,
+    /// A column type that this version of the crate does not know. It holds the
+    /// raw driver value.
+    UNRECOGNIZED(u32),
+}
+
+enhance_nullary_enum!(ColumnType, CassColumnType_, {
+    (REGULAR, CASS_COLUMN_TYPE_REGULAR, "REGULAR"),
+    (PARTITION_KEY, CASS_COLUMN_TYPE_PARTITION_KEY, "PARTITION_KEY"),
+    (CLUSTERING_KEY, CASS_COLUMN_TYPE_CLUSTERING_KEY, "CLUSTERING_KEY"),
+    (STATIC, CASS_COLUMN_TYPE_STATIC, "STATIC"),
+    (COMPACT_VALUE, CASS_COLUMN_TYPE_COMPACT_VALUE, "COMPACT_VALUE"),
+}, unrecognized => UNRECOGNIZED);
 
 /// Column metadata
 //
@@ -54,8 +78,8 @@ impl<'a> ColumnMeta<'a> {
     }
 
     /// Gets the type of the column.
-    pub fn get_type(&self) -> _CassColumnType {
-        unsafe { cass_column_meta_type(self.0) }
+    pub fn get_type(&self) -> ColumnType {
+        unsafe { ColumnType::build(cass_column_meta_type(self.0)) }
     }
 
     /// Gets the data type of the column.

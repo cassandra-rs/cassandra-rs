@@ -45,7 +45,7 @@ impl Default for CustomPayload {
 
 impl CustomPayload {
     /// Sets an item to the custom payload.
-    pub fn set(&self, name: String, value: &[u8]) -> Result<()> {
+    pub fn set(&mut self, name: String, value: &[u8]) -> Result<()> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
             cass_custom_payload_set_n(self.0, name_ptr, name.len(), value.as_ptr(), value.len());

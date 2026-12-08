@@ -71,24 +71,23 @@ impl PreparedStatement {
         }
     }
 
-    /// Gets the data type of a parameter at the specified index.
-    ///
-    /// Returns a reference to the data type of the parameter.
-    pub fn parameter_data_type(&self, index: usize) -> ConstDataType {
-        unsafe { ConstDataType::build(cass_prepared_parameter_data_type(self.0, index)) }
+    /// Gets the data type of a parameter at the specified index, or `None` if the
+    /// index is out of range.
+    pub fn parameter_data_type(&self, index: usize) -> Option<ConstDataType<'_>> {
+        unsafe {
+            let data_type = cass_prepared_parameter_data_type(self.0, index);
+            (!data_type.is_null()).then(|| ConstDataType::build(data_type))
+        }
     }
 
-    /// Gets the data type of a parameter for the specified name.
-    ///
-    /// Returns a reference to the data type of the parameter.
-    pub fn parameter_data_type_by_name(&self, name: &str) -> ConstDataType {
+    /// Gets the data type of a parameter for the specified name, or `None` if
+    /// there is no such parameter.
+    pub fn parameter_data_type_by_name(&self, name: &str) -> Option<ConstDataType<'_>> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
-            ConstDataType::build(cass_prepared_parameter_data_type_by_name_n(
-                self.0,
-                name_ptr,
-                name.len(),
-            ))
+            let data_type =
+                cass_prepared_parameter_data_type_by_name_n(self.0, name_ptr, name.len());
+            (!data_type.is_null()).then(|| ConstDataType::build(data_type))
         }
     }
 }

@@ -14,6 +14,61 @@ version number is tracked in `Cargo.toml`.
 
 ### Fixed
 
+## [4.0.0] - 2026-12-08
+
+This is a breaking release. It requires `cassandra-cpp-sys` 2.0. See
+[the README](README.md#driver-enums-and-safer-lookups-version-40) for a summary.
+
+### Added
+- `CassErrorCode::UNRECOGNIZED(u32)`, for error codes that the crate does not know.
+  It holds the raw driver error code.
+- `ColumnType`, returned by `ColumnMeta::get_type`.
+
+### Changed
+- Use `cassandra-cpp-sys` 2.0. Its C enums are newtype structs, so the driver can no
+  longer hand Rust an enum value that does not exist.
+- `Consistency`, `WriteType` and `ValueType` are `#[non_exhaustive]`, and values
+  that the crate does not know map to their `UNKNOWN` variant.
+- `SslTlsVersion` is a Rust enum (`TLS1`, `TLS1_1`, `TLS1_2`) instead of a
+  re-export of the `cassandra-cpp-sys` enum.
+- These methods return `Option` instead of panicking: `SchemaMeta::get_keyspace_by_name`,
+  `TableMeta::column_by_name` and `column`, `FunctionMeta::argument_type_by_name`
+  and `field_by_name`, `AggregateMeta::argument_type`, `CassResult::column_data_type`,
+  `PreparedStatement::parameter_data_type` and `parameter_data_type_by_name`,
+  `DataType::sub_data_type` and `sub_data_type_by_name`.
+- `RetryPolicy::logging_new` returns `Result`.
+- `Cluster::set_exponential_reconnect` and `Statement::set_statement_request_timeout`
+  return `Result`, instead of ignoring the driver's error.
+- `DataType::type_name`, `keyspace`, `class_name` and `sub_type_name` return
+  `Result<String>`. `DataType::get_type`, `set_type_name`, `set_keyspace` and
+  `set_class_name` are methods instead of associated functions that consumed the
+  `DataType`.
+- The `DataType` and `CustomPayload` mutators take `&mut self`.
+- Remove unused generic parameters from `Cluster::set_load_balance_dc_aware`,
+  `DataType::sub_type_count`, `DataType::add_sub_value_type` and the `DataType`
+  by-name methods.
+- Rename `SessionMetrics::one_minute_rate_per_seq` to `one_minute_rate_per_sec`.
+
+### Removed
+- The `early_access_min_tls_version` feature.
+- The `Cluster` setters that have had no effect since driver 2.10:
+  `set_queue_size_event`, `set_max_connections_per_host`,
+  `set_max_concurrent_creation`, `set_max_concurrent_requests_threshold`,
+  `set_max_requests_per_flush`, `set_write_bytes_high_water_mark`,
+  `set_write_bytes_low_water_mark`, `set_pending_requests_high_water_mark` and
+  `set_pending_requests_low_water_mark`.
+- `Cluster::set_reconnect_wait_time`. Use `set_constant_reconnect`.
+- `KeyspaceMeta::user_type_iter`. Use `user_type_meta_iter`.
+
+### Fixed
+- Undefined behaviour when the driver returned an enum value that the crate did not
+  list, for example a server error code, a consistency level or a write type from an
+  error response.
+- `CassErrorCode` for an unknown code had an empty description. It is now
+  "Unrecognized error code 0x...".
+- Data races: the `DataType` and `CustomPayload` mutators took `&self` on `Sync`
+  types.
+
 ## [3.1.0] - 2026-12-08
 
 ### Added
@@ -364,7 +419,8 @@ First release of https://github.com/Metaswitch/cassandra-rs
 ## [0.8.1] - 2016-12-13
 Last release of https://github.com/tupshin/cassandra-rs
 
-[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...HEAD
+[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/4.0.0...HEAD
+[4.0.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...4.0.0
 [3.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...3.1.0
 [3.0.2]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.1...3.0.2
 [3.0.1]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.0...3.0.1

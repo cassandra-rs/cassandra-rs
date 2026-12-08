@@ -30,8 +30,8 @@ pub struct SessionMetrics {
 
     /// Mean request rate, in requests per second.
     pub mean_rate_per_sec: f64,
-    /// One-minute rate, in requests per second. (The field name has a typo.)
-    pub one_minute_rate_per_seq: f64,
+    /// One-minute rate, in requests per second.
+    pub one_minute_rate_per_sec: f64,
     /// Five-minute rate, in requests per second.
     pub five_minute_rate_per_sec: f64,
     /// Fifteen-minute rate, in requests per second.
@@ -70,7 +70,7 @@ impl SessionMetrics {
             percentile_99th_us: inner.requests.percentile_99th,
             percentile_999th_us: inner.requests.percentile_999th,
             mean_rate_per_sec: inner.requests.mean_rate,
-            one_minute_rate_per_seq: inner.requests.one_minute_rate,
+            one_minute_rate_per_sec: inner.requests.one_minute_rate,
             five_minute_rate_per_sec: inner.requests.five_minute_rate,
             fifteen_minute_rate_per_sec: inner.requests.fifteen_minute_rate,
             total_connections: inner.stats.total_connections,

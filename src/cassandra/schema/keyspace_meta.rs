@@ -3,7 +3,6 @@ use crate::cassandra::iterator::AggregateIterator;
 use crate::cassandra::iterator::FieldIterator;
 use crate::cassandra::iterator::FunctionIterator;
 use crate::cassandra::iterator::TableIterator;
-use crate::cassandra::iterator::UserTypeIterator;
 use crate::cassandra::iterator::UserTypeMetaIterator;
 use crate::cassandra::schema::aggregate_meta::AggregateMeta;
 
@@ -151,14 +150,6 @@ impl<'a> KeyspaceMeta<'a> {
     /// Iterator over the UDTs in this keyspace. Each item is the data type of one UDT.
     pub fn user_type_meta_iter(&self) -> UserTypeMetaIterator<'a> {
         unsafe { UserTypeMetaIterator::build(cass_iterator_user_types_from_keyspace_meta(self.0)) }
-    }
-
-    /// Deprecated: this method returns the wrong iterator type, and the iterator
-    /// panics on the first call to `next()` if the keyspace has any UDTs. Use
-    /// [`KeyspaceMeta::user_type_meta_iter`] instead.
-    #[deprecated(note = "panics if the keyspace has any UDTs; use user_type_meta_iter")]
-    pub fn user_type_iter(&self) -> UserTypeIterator<'a> {
-        unsafe { UserTypeIterator::build(cass_iterator_user_types_from_keyspace_meta(self.0)) }
     }
 
     /// Gets the name of the keyspace.

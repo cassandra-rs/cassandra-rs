@@ -9,7 +9,7 @@ use crate::cassandra_sys::cass_ssl_set_min_protocol_version;
 use crate::cassandra_sys::cass_ssl_set_private_key_n;
 use crate::cassandra_sys::cass_ssl_set_verify_flags;
 use crate::cassandra_sys::CassSsl as _Ssl;
-pub use crate::cassandra_sys::CassSslTlsVersion as SslTlsVersion;
+use crate::cassandra_sys::CassSslTlsVersion_;
 
 use std::os::raw::c_char;
 
@@ -46,10 +46,29 @@ mod verify_flag_conversions {
 fn to_bitset(flags: &[SslVerifyFlag]) -> i32 {
     let mut res = 0;
     for f in flags.iter() {
-        res |= f.inner() as u32;
+        res |= f.inner().0;
     }
     res as i32
 }
+
+/// A TLS protocol version.
+#[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
+#[allow(non_camel_case_types)] // Names are traditional.
+#[non_exhaustive]
+pub enum SslTlsVersion {
+    /// TLS 1.0.
+    TLS1,
+    /// TLS 1.1.
+    TLS1_1,
+    /// TLS 1.2.
+    TLS1_2,
+}
+
+enhance_nullary_enum!(SslTlsVersion, CassSslTlsVersion_, {
+    (TLS1, CASS_SSL_VERSION_TLS1, "TLS1"),
+    (TLS1_1, CASS_SSL_VERSION_TLS1_1, "TLS1_1"),
+    (TLS1_2, CASS_SSL_VERSION_TLS1_2, "TLS1_2"),
+});
 
 /// Describes the SSL configuration of a cluster.
 #[derive(Debug)]
@@ -135,6 +154,8 @@ impl Ssl {
         &mut self,
         min_tls_version: SslTlsVersion,
     ) -> Result<&mut Self> {
-        unsafe { cass_ssl_set_min_protocol_version(self.0, min_tls_version).to_result(self) }
+        unsafe {
+            cass_ssl_set_min_protocol_version(self.0, min_tls_version.inner()).to_result(self)
+        }
     }
 }
