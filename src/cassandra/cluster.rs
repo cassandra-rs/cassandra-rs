@@ -410,9 +410,9 @@ impl Cluster {
     /// - `base_delay`: 2000ms
     /// - `max_delay`: 600000ms (10 minutes)
     ///
-    /// Both delays are used with millisecond precision. The driver ignores the call
-    /// (and keeps the previous policy) if either delay is 1ms or less, or if
-    /// `max_delay` is less than `base_delay`.
+    /// Both delays are used with millisecond precision. Returns an error (and keeps
+    /// the previous policy) if either delay is 1ms or less, or if `max_delay` is
+    /// less than `base_delay`.
     ///
     /// <b>Note:</b> A random amount of jitter (+/- 15%) will be added to the pure
     /// exponential delay value. This helps to prevent situations where multiple
@@ -423,15 +423,15 @@ impl Cluster {
         &mut self,
         base_delay: Duration,
         max_delay: Duration,
-    ) -> &Self {
+    ) -> Result<&mut Self> {
         unsafe {
             cass_cluster_set_exponential_reconnect(
                 self.0,
                 base_delay.as_millis() as u64,
                 max_delay.as_millis() as u64,
-            );
+            )
+            .to_result(self)
         }
-        self
     }
 
     /// Configures the cluster to use a reconnection policy that waits a constant

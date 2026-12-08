@@ -199,3 +199,20 @@ fn test_data_type_names() -> Result<()> {
     assert!(udt.class_name().is_err());
     Ok(())
 }
+
+#[test]
+fn test_exponential_reconnect() {
+    let mut cluster = Cluster::default();
+    cluster
+        .set_exponential_reconnect(
+            std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(60),
+        )
+        .expect("Failed to set the reconnection policy");
+    cluster
+        .set_exponential_reconnect(
+            std::time::Duration::from_secs(60),
+            std::time::Duration::from_secs(1),
+        )
+        .expect_err("A maximum delay below the base delay should be rejected");
+}

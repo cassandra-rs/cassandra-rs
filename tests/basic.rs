@@ -673,7 +673,9 @@ async fn test_result() {
 async fn test_statement_timeout() {
     let session = help::create_test_session().await;
     let mut query = session.statement("SELECT * FROM system_schema.tables;");
-    query.set_statement_request_timeout(Some(Duration::from_millis(30000)));
+    query
+        .set_statement_request_timeout(Some(Duration::from_millis(30000)))
+        .unwrap();
     let result = query.execute().await.unwrap();
 
     assert_eq!("keyspace_name", result.column_name(0).unwrap());
