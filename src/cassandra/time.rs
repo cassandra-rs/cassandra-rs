@@ -47,12 +47,17 @@ impl TimestampGen {
         unsafe { Time(cass_time_from_epoch(epoch_seconds.as_secs() as _)) }
     }
 
-    /// Creates a new monotonically increasing timestamp generator. This generates
-    /// microsecond timestamps with the sub-millisecond part generated using a counter.
-    /// The implementation guarantees that no more than 1000 timestamps will be generated
-    /// for a given clock tick even if shared by multiple session objects. If that rate is
-    /// exceeded then a warning is logged and timestamps stop incrementing until the next
-    /// clock tick.
+    /// Creates a new monotonically increasing timestamp generator with microsecond
+    /// precision. This is the default timestamp generator.
+    ///
+    /// The generated timestamps always increase. If the generation rate exceeds one
+    /// per microsecond, or if the clock moves backwards, the generator increments the
+    /// previous timestamp until the rate decreases or the clock catches up.
+    ///
+    /// The generator logs a warning if it detects more than 1 second of clock skew, and
+    /// repeats the warning every second until the skew is resolved.
+    ///
+    /// The generator is thread-safe and can be shared by multiple sessions.
     pub fn gen_monotonic_new() -> Self {
         unsafe { TimestampGen(cass_timestamp_gen_monotonic_new()) }
     }
@@ -60,7 +65,8 @@ impl TimestampGen {
     /// Creates a new server-side timestamp generator. This generator allows Cassandra
     /// to assign timestamps server-side.
     ///
-    /// <b>Note:</b> This is the default timestamp generator.
+    /// This is not the default. Since driver 2.11 the default is the client-side
+    /// generator from [`TimestampGen::gen_monotonic_new`].
     pub fn gen_server_side_new() -> Self {
         unsafe { TimestampGen(cass_timestamp_gen_server_side_new()) }
     }

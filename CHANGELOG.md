@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This file's format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/). The
-version number is tracked in the file `VERSION`.
+version number is tracked in `Cargo.toml`.
 
 ## [Unreleased]
 
@@ -13,6 +13,54 @@ version number is tracked in the file `VERSION`.
 ### Changed
 
 ### Fixed
+
+## [3.1.0] - 2026-12-08
+
+### Added
+- `Cluster::set_histogram_refresh_interval`, which sets how often the latency
+  histograms in `Session::get_metrics` are refreshed. Without it, they cover the
+  whole life of the session.
+- `Cluster::set_constant_reconnect`, the replacement for the deprecated
+  `Cluster::set_reconnect_wait_time`.
+- `KeyspaceMeta::user_type_meta_iter` and `UserTypeMetaIterator`, which iterate over
+  the data types of the UDTs in a keyspace.
+
+### Changed
+- Require driver 2.17.0 or later and `cassandra-cpp-sys` 1.2. CI tests against
+  driver 2.17.1, from its new home at `apache/cassandra-cpp-driver`.
+- `Ssl::set_min_protocol_version` and `SslTlsVersion` are always available. The
+  `early_access_min_tls_version` feature is deprecated and does nothing; it will be
+  removed in the next breaking release.
+- Correct the documentation of many methods, checked against the driver 2.17.1 header
+  and source. In particular, `Cluster::set_use_schema` does not disable token-aware
+  routing (the driver changed this in 2.4.3), and the default timestamp generator is
+  the client-side monotonic generator, not the server-side one.
+- Deprecate the methods that wrap deprecated driver functions: nine `Cluster` setters
+  that have had no effect since driver 2.10, `Cluster::set_reconnect_wait_time`,
+  `RetryPolicy::downgrading_consistency_new`, `SslVerifyFlag::PEER_IDENTITY_DNS`
+  (relies on reverse DNS, which does not protect against man-in-the-middle attacks),
+  and `KeyspaceMeta::user_type_iter` (see Fixed).
+- CI: replace the retired Ubuntu 20.04 runners with 24.04, and update the actions.
+
+### Fixed
+- Undefined behaviour reachable from safe code:
+  - `Cluster::set_whitelist_filtering`, `TableMeta::column_by_name` and
+    `TableMeta::field_by_name` passed strings without a NUL terminator to driver
+    functions that read up to a NUL.
+  - Slices built from driver output (for example, a null custom payload value or a
+    missing metadata string) used `slice::from_raw_parts` on a null pointer.
+- `Ssl::set_private_key` passed the key instead of the password, so encrypted keys
+  could not be used.
+- `DataType`, `List`, `Set`, `Map` and `Tuple` constructors that the driver cannot
+  satisfy now panic with a clear message, instead of keeping a NULL pointer.
+- `Value::get_set` failed for every tuple.
+- `KeyspaceMeta::user_type_iter` panicked if the keyspace had any UDTs. Use
+  `user_type_meta_iter` instead.
+- The schema metadata iterators (`FunctionIterator`, `TableIterator`,
+  `KeyspaceIterator`, `ColumnIterator` and `FieldIterator`) leaked the driver iterator.
+- `DataType::sub_type_count` called a deprecated driver function.
+- The decimal round-trip test failed with bigdecimal 0.4.11, and half of it tested
+  nothing.
 
 ## [3.0.2] - 2024-06-18
 
@@ -316,7 +364,8 @@ First release of https://github.com/Metaswitch/cassandra-rs
 ## [0.8.1] - 2016-12-13
 Last release of https://github.com/tupshin/cassandra-rs
 
-[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...HEAD
+[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...HEAD
+[3.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...3.1.0
 [3.0.2]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.1...3.0.2
 [3.0.1]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.0...3.0.1
 [3.0.0]: https://github.com/cassandra-rs/cassandra-rs/compare/2.0.1...3.0.0

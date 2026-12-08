@@ -36,17 +36,31 @@ impl RetryPolicy {
         unsafe { RetryPolicy::build(cass_retry_policy_default_new()) }
     }
 
-    /// An auto-CL-downgrading consistency level
+    /// A retry policy that retries requests with a lower consistency level.
+    ///
+    /// <b>Important:</b> This policy can break consistency guarantees. As well as
+    /// the cases the default policy retries, it retries with a lower consistency
+    /// level when some, but not enough, replicas respond. For a write timeout, it
+    /// can report success if any replica responded.
+    ///
+    /// Deprecated in the driver: it should not be used in new applications, because
+    /// it can lead to unexpected behavior when the cluster is degraded. Instead, use
+    /// the lowest consistency level that each statement can tolerate.
+    #[deprecated(note = "can break consistency guarantees; use per-statement consistency")]
     pub fn downgrading_consistency_new() -> Self {
         unsafe { RetryPolicy(cass_retry_policy_downgrading_consistency_new()) }
     }
 
-    /// a fallthrough retry policy
+    /// A retry policy that never retries or ignores a failed request. The
+    /// error is returned to the application.
     pub fn fallthrough_new() -> Self {
         unsafe { RetryPolicy(cass_retry_policy_fallthrough_new()) }
     }
 
-    /// The a logging retry policy
+    /// A retry policy that logs the decisions of `child_retry_policy`, at INFO
+    /// level.
+    ///
+    /// Panics if `child_retry_policy` is itself a logging policy.
     pub fn logging_new(child_retry_policy: RetryPolicy) -> Self {
         // TODO: can return NULL
         unsafe { RetryPolicy::build(cass_retry_policy_logging_new(child_retry_policy.0)) }

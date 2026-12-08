@@ -28,7 +28,7 @@ pub use crate::cassandra::iterator::LendingIterator;
 // pub use cassandra::metrics::*;
 pub use crate::cassandra::iterator::{
     AggregateIterator, ColumnIterator, FieldIterator, FunctionIterator, KeyspaceIterator,
-    MapIterator, SetIterator, TableIterator, UserTypeIterator,
+    MapIterator, SetIterator, TableIterator, UserTypeIterator, UserTypeMetaIterator,
 };
 #[cfg(feature = "log")]
 pub use crate::cassandra::log::set_log_logger;
@@ -50,7 +50,6 @@ pub use crate::cassandra::schema::keyspace_meta::KeyspaceMeta;
 pub use crate::cassandra::schema::schema_meta::SchemaMeta;
 pub use crate::cassandra::schema::table_meta::TableMeta;
 pub use crate::cassandra::session::Session;
-#[cfg(feature = "early_access_min_tls_version")]
 pub use crate::cassandra::ssl::SslTlsVersion;
 pub use crate::cassandra::ssl::{Ssl, SslVerifyFlag};
 pub use crate::cassandra::statement::BindRustType;

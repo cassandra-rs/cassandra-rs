@@ -23,7 +23,6 @@ use crate::cassandra_sys::CassBatchType_;
 struct BatchInner(*mut _Batch);
 
 /// A group of statements that are executed as a single batch.
-/// <b>Note:</b> Batches are not supported by the binary protocol version 1.
 #[derive(Debug)]
 pub struct Batch(BatchInner, Session);
 

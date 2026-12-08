@@ -62,12 +62,14 @@ impl Protected<*mut _Tuple> for Tuple {
 impl Tuple {
     /// Creates a new tuple.
     pub fn new(item_count: usize) -> Self {
-        unsafe { Tuple(cass_tuple_new(item_count)) }
+        unsafe { Tuple::build(cass_tuple_new(item_count)) }
     }
 
     /// Creates a new tuple from an existing data type.
+    ///
+    /// Panics if the data type is not a tuple type.
     pub fn new_from_data_type(data_type: DataType) -> Tuple {
-        unsafe { Tuple(cass_tuple_new_from_data_type(data_type.inner())) }
+        unsafe { Tuple::build(cass_tuple_new_from_data_type(data_type.inner())) }
     }
 
     /// Gets the data type of a tuple.

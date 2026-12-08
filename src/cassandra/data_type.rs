@@ -3,7 +3,6 @@ use crate::cassandra::user_type::UserType;
 use crate::cassandra::util::{Protected, ProtectedInner};
 use crate::cassandra::value::ValueType;
 
-use crate::cassandra_sys::cass_data_sub_type_count;
 use crate::cassandra_sys::cass_data_type_add_sub_type;
 use crate::cassandra_sys::cass_data_type_add_sub_type_by_name_n;
 use crate::cassandra_sys::cass_data_type_add_sub_value_type;
@@ -20,6 +19,7 @@ use crate::cassandra_sys::cass_data_type_set_keyspace_n;
 use crate::cassandra_sys::cass_data_type_set_type_name_n;
 use crate::cassandra_sys::cass_data_type_sub_data_type;
 use crate::cassandra_sys::cass_data_type_sub_data_type_by_name_n;
+use crate::cassandra_sys::cass_data_type_sub_type_count;
 use crate::cassandra_sys::cass_data_type_sub_type_name;
 use crate::cassandra_sys::cass_data_type_type;
 use crate::cassandra_sys::cass_data_type_type_name;
@@ -85,7 +85,9 @@ impl Drop for DataType {
 }
 
 impl ConstDataType<'_> {
-    /// Creates a new user defined type from existing data type.
+    /// Creates a new user defined type from this data type.
+    ///
+    /// Panics if the data type is not a UDT data type.
     pub fn new_user_type(&self) -> UserType {
         unsafe { UserType::build(cass_user_type_new_from_data_type(self.0)) }
     }
@@ -93,29 +95,33 @@ impl ConstDataType<'_> {
 
 impl DataType {
     /// Creates a new data type with value type.
+    ///
+    /// Panics if the driver cannot create the data type, for example for
+    /// `ValueType::UNKNOWN`.
     pub fn new(value_type: ValueType) -> Self {
-        unsafe { DataType(cass_data_type_new(value_type.inner())) }
+        unsafe { DataType::build(cass_data_type_new(value_type.inner())) }
     }
 
-    /// Creates a new data type from an existing data type.
-    // TODO: can return NULL
+    /// Creates a new user defined type from this data type.
+    ///
+    /// Panics if the data type is not a UDT data type.
     pub fn new_user_type(&self) -> UserType {
         unsafe { UserType::build(cass_user_type_new_from_data_type(self.0)) }
     }
 
     /// Creates a new data type from an existing data type.
     pub fn new_from_existing(&self) -> Self {
-        unsafe { DataType(cass_data_type_new_from_existing(self.0)) }
+        unsafe { DataType::build(cass_data_type_new_from_existing(self.0)) }
     }
 
     /// Creates a new tuple data type.
     pub fn new_tuple(item_count: usize) -> Self {
-        unsafe { DataType(cass_data_type_new_tuple(item_count)) }
+        unsafe { DataType::build(cass_data_type_new_tuple(item_count)) }
     }
 
     /// Creates a new UDT (user defined type) data type.
     pub fn new_udt(field_count: usize) -> DataType {
-        unsafe { DataType(cass_data_type_new_udt(field_count)) }
+        unsafe { DataType::build(cass_data_type_new_udt(field_count)) }
     }
 
     /// Gets the value type of the specified data type.
@@ -124,6 +130,9 @@ impl DataType {
     }
 
     /// Gets the type name of a UDT data type.
+    ///
+    /// <b>Note:</b> This method does not return the type name. It only reports an error
+    /// if the data type is not a UDT. The name argument is ignored.
     pub fn type_name<S>(data_type: DataType, type_name: S) -> Result<()>
     where
         S: Into<String>,
@@ -154,9 +163,10 @@ impl DataType {
         }
     }
 
-    /// Gets the type name of a UDT data type.
+    /// Gets the keyspace of a UDT data type.
     ///
-    /// <b>Note:</b> Only valid for UDT data types.
+    /// <b>Note:</b> This method does not return the keyspace. It only reports an error
+    /// if the data type is not a UDT. The name argument is ignored.
     pub fn keyspace<S>(data_type: DataType, keyspace: S) -> Result<()>
     where
         S: Into<String>,
@@ -189,7 +199,8 @@ impl DataType {
 
     /// Gets the class name of a custom data type.
     ///
-    /// <b>Note:</b> Only valid for custom data types.
+    /// <b>Note:</b> This method does not return the class name. It only reports an error
+    /// if the data type is not a custom data type. The name argument is ignored.
     pub fn class_name<S>(data_type: DataType, class_name: S) -> Result<()>
     where
         S: Into<String>,
@@ -225,21 +236,25 @@ impl DataType {
     ///
     /// <b>Note:</b> Only valid for UDT, tuple and collection data types.
     pub fn sub_type_count<S>(&self) -> usize {
-        unsafe { cass_data_sub_type_count(self.0) }
+        unsafe { cass_data_type_sub_type_count(self.0) }
     }
 
     /// Gets the sub-data type of a UDT (user defined type), tuple or collection at
     /// the specified index.
     ///
     /// <b>Note:</b> Only valid for UDT, tuple and collection data types.
+    ///
+    /// Panics if the index is out of range or the data type has no sub-types.
     pub fn sub_data_type(&self, index: usize) -> ConstDataType {
-        // TODO: can return NULL
         unsafe { ConstDataType::build(cass_data_type_sub_data_type(self.0, index)) }
     }
 
-    /// Gets the sub-data type of a UDT (user defined type) at the specified index.
+    /// Gets the sub-data type of a UDT (user defined type) field with the
+    /// specified name.
     ///
     /// <b>Note:</b> Only valid for UDT data types.
+    ///
+    /// Panics if the field does not exist or the data type is not a UDT.
     pub fn sub_data_type_by_name<S>(&self, name: S) -> ConstDataType
     where
         S: Into<String>,
@@ -247,7 +262,6 @@ impl DataType {
         unsafe {
             let name_str = name.into();
             let name_ptr = name_str.as_ptr() as *const c_char;
-            // TODO: can return NULL
             ConstDataType::build(cass_data_type_sub_data_type_by_name_n(
                 self.0,
                 name_ptr,
@@ -258,7 +272,8 @@ impl DataType {
 
     /// Gets the sub-type name of a UDT (user defined type) at the specified index.
     ///
-    /// <b>Note:</b> Only valid for UDT data types.
+    /// <b>Note:</b> This method does not return the sub-type name. It only reports an error
+    /// if the data type is not a UDT, or the index is out of range. The name argument is ignored.
     pub fn sub_type_name<S>(&self, index: usize, name: S) -> Result<()>
     where
         S: Into<String>,
@@ -282,7 +297,8 @@ impl DataType {
         unsafe { cass_data_type_add_sub_type(self.0, sub_data_type.0).to_result(()) }
     }
 
-    /// Gets the sub-data type of a UDT (user defined type) at the specified index.
+    /// Adds a sub-data type to a UDT (user defined type), with the specified
+    /// field name.
     ///
     /// <b>Note:</b> Only valid for UDT data types.
     pub fn add_sub_type_by_name<S>(&mut self, name: S, sub_data_type: DataType) -> Result<()>
@@ -307,9 +323,10 @@ impl DataType {
         unsafe { cass_data_type_add_sub_value_type(self.0, sub_value_type.inner()).to_result(()) }
     }
 
-    /// Adds a sub-data type to a tuple or collection using a value type.
+    /// Adds a sub-data type to a UDT (user defined type) using a value type,
+    /// with the specified field name.
     ///
-    /// <b>Note:</b> Only valid for tuple and collection data types.
+    /// <b>Note:</b> Only valid for UDT data types.
     pub fn add_sub_value_type_by_name<S>(&self, name: S, typ: ValueType) -> Result<()>
     where
         S: Into<String>,

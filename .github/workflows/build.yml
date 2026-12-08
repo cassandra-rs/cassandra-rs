@@ -6,31 +6,31 @@ jobs:
   build-and-test:
     services:
       cassandra:
-        image: cassandra:3.11.11
+        image: cassandra:3.11.12
         ports:
           - 9042:9042
     strategy:
       matrix:
         include:
-          - name: Ubuntu 20.04 - Release
-            runner: ubuntu-20.04
-            cargo_flags: --release
-
           - name: Ubuntu 22.04 - Release
             runner: ubuntu-22.04
             cargo_flags: --release
 
-          - name: Ubuntu 20.04 - Debug
-            runner: ubuntu-20.04
-            cargo_flags:
+          - name: Ubuntu 24.04 - Release
+            runner: ubuntu-24.04
+            cargo_flags: --release
 
           - name: Ubuntu 22.04 - Debug
             runner: ubuntu-22.04
             cargo_flags:
+
+          - name: Ubuntu 24.04 - Debug
+            runner: ubuntu-24.04
+            cargo_flags:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           # Need all history so we can validate the commits.
           fetch-depth: 0
@@ -55,20 +55,25 @@ jobs:
             /bin/false
           fi
 
-      - uses: actions-rs/toolchain@v1
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          profile: minimal
-          toolchain: stable
+          components: rustfmt
+
       - name: cache custom ubuntu packages
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: scripts/packages
-          key: ubuntu-packages-${{ matrix.runner }}
+          # Rebuild the driver package whenever the script (and so the driver version) changes.
+          key: ubuntu-packages-${{ matrix.runner }}-${{ hashFiles('scripts/install_ubuntu_packages.sh', 'scripts/cassandra-cpp-driver.control') }}
       - run: scripts/install_ubuntu_packages.sh
 
       # Check we're clean and tidy.
       - run: cargo fmt --all --check
       # We now build all the code, then test it.
-      - run: cargo build --all ${{ matrix.cargo_flags }}
+      - run: cargo build --all --all-targets ${{ matrix.cargo_flags }}
+      # The feature does nothing since 3.1.0, but must still build.
+      - run: cargo build --all --all-targets --features early_access_min_tls_version ${{ matrix.cargo_flags }}
+      - name: wait for cassandra
+        run: timeout 300 bash -c 'until (echo > /dev/tcp/127.0.0.1/9042) 2>/dev/null; do sleep 2; done'
       # Tests must be run on a single thread since they share keyspaces and tables.
       - run: cargo test ${{ matrix.cargo_flags }} -- --test-threads 1

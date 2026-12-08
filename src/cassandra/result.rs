@@ -6,7 +6,7 @@ use crate::cassandra::data_type::ConstDataType;
 use crate::cassandra::error::*;
 use crate::cassandra::iterator::LendingIterator;
 use crate::cassandra::row::Row;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::ValueType;
 
 use crate::cassandra_sys::cass_false;
@@ -33,7 +33,6 @@ use std::fmt::Display;
 use std::fmt::Formatter;
 use std::marker::PhantomData;
 
-use std::slice;
 use std::str;
 
 /// The result of a query.
@@ -105,7 +104,7 @@ impl CassResult {
             cass_result_column_name(self.0, index, &mut name, &mut name_length)
                 .to_result(())
                 .and_then(|_| {
-                    let slice = slice::from_raw_parts(name as *const u8, name_length);
+                    let slice = raw_slice(name as *const u8, name_length);
                     Ok(str::from_utf8(slice)?)
                 })
         }
@@ -145,7 +144,11 @@ impl CassResult {
     ///   - `Ok(Some(Vec<u8>))` if there are more pages, and a paging state token.
     ///   - `Err(_)` if there was an error getting the paging state token.
     ///
-    /// [`set_paging_state_token`]: Statement::set_paging_state_token
+    /// <b>Warning:</b> The paging state should not be exposed to or come from
+    /// untrusted environments. The paging state could be spoofed and potentially
+    /// used to gain access to other data.
+    ///
+    /// [`set_paging_state_token`]: crate::Statement::set_paging_state_token
     pub fn paging_state_token(&self) -> Result<Option<Vec<u8>>> {
         if !self.has_more_pages() {
             return Ok(None);
@@ -156,7 +159,7 @@ impl CassResult {
         unsafe {
             cass_result_paging_state_token(self.0, &mut token_ptr, &mut token_length)
                 .to_result(())
-                .map(|_| Some(slice::from_raw_parts(token_ptr as *const u8, token_length).to_vec()))
+                .map(|_| Some(raw_slice(token_ptr as *const u8, token_length).to_vec()))
         }
     }
 
@@ -208,7 +211,10 @@ impl<'a> Drop for ResultIterator<'a> {
 }
 
 impl LendingIterator for ResultIterator<'_> {
-    type Item<'a> = Row<'a> where Self: 'a;
+    type Item<'a>
+        = Row<'a>
+    where
+        Self: 'a;
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {

@@ -5,34 +5,43 @@ use crate::cassandra_sys::cass_ssl_add_trusted_cert_n;
 use crate::cassandra_sys::cass_ssl_free;
 use crate::cassandra_sys::cass_ssl_new;
 use crate::cassandra_sys::cass_ssl_set_cert_n;
-#[cfg(feature = "early_access_min_tls_version")]
 use crate::cassandra_sys::cass_ssl_set_min_protocol_version;
 use crate::cassandra_sys::cass_ssl_set_private_key_n;
 use crate::cassandra_sys::cass_ssl_set_verify_flags;
 use crate::cassandra_sys::CassSsl as _Ssl;
-#[cfg(feature = "early_access_min_tls_version")]
 pub use crate::cassandra_sys::CassSslTlsVersion as SslTlsVersion;
-use crate::cassandra_sys::CassSslVerifyFlags;
 
 use std::os::raw::c_char;
 
 /// The individual SSL verification levels.
 #[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
-#[allow(missing_docs)] // Meanings are defined in CQL documentation.
 #[allow(non_camel_case_types)] // Names are traditional.
 pub enum SslVerifyFlag {
+    /// No verification is performed.
     NONE,
+    /// The certificate is present and valid.
     PEER_CERT,
+    /// The IP address matches the certificate's common name or one of its subject
+    /// alternative names. This implies the certificate is also present.
     PEER_IDENTITY,
+    /// Do not use. This option relies on a reverse DNS lookup, which does not
+    /// protect against man-in-the-middle attacks.
+    #[deprecated(note = "relies on reverse DNS, which does not protect against MITM attacks")]
     PEER_IDENTITY_DNS,
 }
 
-enhance_nullary_enum!(SslVerifyFlag, CassSslVerifyFlags, {
+#[allow(deprecated)] // The deprecated variant still needs its conversions.
+mod verify_flag_conversions {
+    use super::*;
+    use crate::cassandra_sys::CassSslVerifyFlags;
+
+    enhance_nullary_enum!(SslVerifyFlag, CassSslVerifyFlags, {
     (NONE, CASS_SSL_VERIFY_NONE, "NONE"),
     (PEER_CERT, CASS_SSL_VERIFY_PEER_CERT, "PEER_CERT"),
     (PEER_IDENTITY, CASS_SSL_VERIFY_PEER_IDENTITY, "PEER_IDENTITY"),
     (PEER_IDENTITY_DNS, CASS_SSL_VERIFY_PEER_IDENTITY_DNS, "PEER_IDENTITY_DNS"),
-});
+    });
+}
 
 fn to_bitset(flags: &[SslVerifyFlag]) -> i32 {
     let mut res = 0;
@@ -81,7 +90,7 @@ impl Default for Ssl {
 }
 
 impl Ssl {
-    /// Adds a trusted certificate. This is used to verify
+    /// Adds a trusted certificate, in PEM format. This is used to verify
     /// the peer's certificate.
     pub fn add_trusted_cert(&mut self, cert: impl AsRef<str>) -> Result<&mut Self> {
         let cert = cert.as_ref();
@@ -91,24 +100,17 @@ impl Ssl {
         }
     }
 
-    /// Sets verification performed on the peer's certificate.
+    /// Sets verification performed on the peer's certificate. See
+    /// [`SslVerifyFlag`] for the meaning of each flag.
     ///
-    /// CASS_SSL_VERIFY_NONE - No verification is performed
-    ///
-    /// CASS_SSL_VERIFY_PEER_CERT - Certificate is present and valid
-    ///
-    /// CASS_SSL_VERIFY_PEER_IDENTITY - IP address matches the certificate's
-    /// common name or one of its subject alternative names. This implies the
-    /// certificate is also present.
-    ///
-    /// <b>Default:</b> CASS_SSL_VERIFY_PEER_CERT
+    /// <b>Default:</b> `SslVerifyFlag::PEER_CERT`
     pub fn set_verify_flags(&mut self, flags: &[SslVerifyFlag]) {
         unsafe { cass_ssl_set_verify_flags(self.0, to_bitset(flags)) }
     }
 
-    /// Set client-side certificate chain. This is used to authenticate
-    /// the client on the server-side. This should contain the entire
-    /// Certificate chain starting with the certificate itself.
+    /// Set client-side certificate chain, in PEM format. This is used to
+    /// authenticate the client on the server-side. This should contain the entire
+    /// certificate chain starting with the certificate itself.
     pub fn set_cert(&mut self, cert: &str) -> Result<&mut Self> {
         unsafe {
             let cert_ptr = cert.as_ptr() as *const c_char;
@@ -116,19 +118,19 @@ impl Ssl {
         }
     }
 
-    /// Set client-side private key. This is used to authenticate
-    /// the client on the server-side.
+    /// Set client-side private key, in PEM format. This is used to authenticate
+    /// the client on the server-side. `password` is used to decrypt the key; pass
+    /// an empty string if the key is not encrypted.
     pub fn set_private_key(&mut self, key: &str, password: &str) -> Result<&mut Self> {
         unsafe {
             let key_ptr = key.as_ptr() as *const c_char;
-            let password_ptr = key.as_ptr() as *const c_char;
+            let password_ptr = password.as_ptr() as *const c_char;
             cass_ssl_set_private_key_n(self.0, key_ptr, key.len(), password_ptr, password.len())
                 .to_result(self)
         }
     }
 
     /// Set minimum TLS version. This helps avoid TLS downgrade attacks.
-    #[cfg(feature = "early_access_min_tls_version")]
     pub fn set_min_protocol_version(
         &mut self,
         min_tls_version: SslTlsVersion,

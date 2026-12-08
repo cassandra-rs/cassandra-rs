@@ -5,8 +5,8 @@
 # cassandra-cpp
 
 This is a maintained Rust project that
-exposes the DataStax cpp driver at https://github.com/datastax/cpp-driver/
-in a somewhat-sane crate.
+exposes the Apache Cassandra C/C++ driver at https://github.com/apache/cassandra-cpp-driver/
+(previously the DataStax cpp driver) in a somewhat-sane crate.
 It was originally a fork of https://github.com/tupshin/cassandra-rs but that is no longer maintained.
 
 It is a wrapper around the raw driver binding crate [cassandra-cpp-sys](https://github.com/cassandra-rs/cassandra-sys-rs).
@@ -18,10 +18,10 @@ It is a wrapper around the raw driver binding crate [cassandra-cpp-sys](https://
 
 ### Local environment
 
-For this crate to work, you must first have installed a sufficiently-recent version of the datastax-cpp driver (at least 2.16).
+For this crate to work, you must first install the C/C++ driver, version 2.17.0 or later.
 Follow the steps in the
-[cpp driver docs](https://github.com/datastax/cpp-driver/tree/master/topics#installation)
-to do so. Pre-built packages are available for most platforms.
+[driver docs](https://github.com/apache/cassandra-cpp-driver/tree/trunk/topics/installation)
+to do so.
 
 Make sure that the driver (specifically `libcassandra_static.a` and `libcassandra.so`) are in your `/usr/local/lib64/` directory
 
@@ -163,9 +163,7 @@ For a summary of the main changes, see [`CHANGELOG`](CHANGELOG.md#0100).
 
 ## Feature flags
 
-This crate includes the feature flag `early_access_min_tls_version`, which allows you to build against a version of the DataStax driver including the `cass_ssl_set_min_protocol_version` method, as defined in [this PR](https://github.com/datastax/cpp-driver/pull/525). You must have a version of the driver supporting this installed locally to be able to compile (and run) with this feature flag.
-
-When this this feature is available in the mainline driver this flag will be set to do nothing and deprecated, and the functions will be added to the main library. The flag will then be retired in the next breaking change.
+The feature flag `early_access_min_tls_version` is deprecated and does nothing. It enabled `Ssl::set_min_protocol_version` before the driver function was in a released driver. The function shipped in driver 2.17.0, and the method is now always available. The flag will be removed in the next breaking release.
 
 ## License
 

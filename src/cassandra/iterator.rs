@@ -1,3 +1,4 @@
+use crate::cassandra::data_type::ConstDataType;
 use crate::cassandra::error::*;
 use crate::cassandra::field::Field;
 use crate::cassandra::schema::aggregate_meta::AggregateMeta;
@@ -5,7 +6,7 @@ use crate::cassandra::schema::column_meta::ColumnMeta;
 use crate::cassandra::schema::function_meta::FunctionMeta;
 use crate::cassandra::schema::keyspace_meta::KeyspaceMeta;
 use crate::cassandra::schema::table_meta::TableMeta;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::Value;
 
 // use cassandra_sys::CassIteratorType as _CassIteratorType;
@@ -22,6 +23,7 @@ use crate::cassandra_sys::cass_iterator_get_map_value;
 use crate::cassandra_sys::cass_iterator_get_meta_field_name;
 use crate::cassandra_sys::cass_iterator_get_meta_field_value;
 use crate::cassandra_sys::cass_iterator_get_table_meta;
+use crate::cassandra_sys::cass_iterator_get_user_type;
 use crate::cassandra_sys::cass_iterator_get_user_type_field_name;
 use crate::cassandra_sys::cass_iterator_get_user_type_field_value;
 use crate::cassandra_sys::cass_iterator_get_value;
@@ -33,7 +35,7 @@ use crate::cassandra_sys::CassTableMeta;
 use crate::cassandra_sys::CassValue as _CassValue;
 
 use std::marker::PhantomData;
-use std::{slice, str};
+use std::str;
 
 /// Iterator that only allows access to a single item at a time. You must stop
 /// using the returned item before getting the next.
@@ -97,7 +99,10 @@ impl Drop for AggregateIterator<'_> {
 }
 
 impl LendingIterator for AggregateIterator<'_> {
-    type Item<'a> = AggregateMeta<'a> where Self: 'a;
+    type Item<'a>
+        = AggregateMeta<'a>
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {
@@ -132,7 +137,10 @@ impl Drop for UserTypeIterator<'_> {
 }
 
 impl LendingIterator for UserTypeIterator<'_> {
-    type Item<'a> = (String, Value<'a>) where Self: 'a;
+    type Item<'a>
+        = (String, Value<'a>)
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {
@@ -151,7 +159,7 @@ impl UserTypeIterator<'_> {
             cass_iterator_get_user_type_field_name(self.0, &mut name, &mut name_length)
                 .to_result(())
                 .and_then(|_| {
-                    let slice = slice::from_raw_parts(name as *const u8, name_length);
+                    let slice = raw_slice(name as *const u8, name_length);
                     let name = str::from_utf8(slice)?.to_owned();
                     Ok(name)
                 })
@@ -161,6 +169,57 @@ impl UserTypeIterator<'_> {
 
     fn get_field_value(&self) -> Value {
         unsafe { Value::build(cass_iterator_get_user_type_field_value(self.0)) }
+    }
+}
+
+/// Iterator over the user defined types (UDTs) in a keyspace. Each item is the
+/// data type of one UDT.
+///
+/// A Cassandra iterator is a `LendingIterator` because it borrows from some
+/// underlying value, but owns a single item. Each time `next()` is invoked it
+/// decodes the current item into that item, thus invalidating its previous
+/// value.
+#[derive(Debug)]
+pub struct UserTypeMetaIterator<'a>(*mut _CassIterator, PhantomData<&'a CassKeyspaceMeta>);
+
+// The underlying C type has no thread-local state, and forbids only concurrent
+// mutation/free: https://datastax.github.io/cpp-driver/topics/#thread-safety
+unsafe impl Send for UserTypeMetaIterator<'_> {}
+unsafe impl Sync for UserTypeMetaIterator<'_> {}
+
+impl Drop for UserTypeMetaIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
+impl LendingIterator for UserTypeMetaIterator<'_> {
+    type Item<'a>
+        = ConstDataType<'a>
+    where
+        Self: 'a;
+    fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
+        unsafe {
+            match cass_iterator_next(self.0) {
+                cass_false => None,
+                cass_true => Some(ConstDataType::build(cass_iterator_get_user_type(self.0))),
+            }
+        }
+    }
+}
+
+impl ProtectedInner<*mut _CassIterator> for UserTypeMetaIterator<'_> {
+    fn inner(&self) -> *mut _CassIterator {
+        self.0
+    }
+}
+
+impl Protected<*mut _CassIterator> for UserTypeMetaIterator<'_> {
+    fn build(inner: *mut _CassIterator) -> Self {
+        if inner.is_null() {
+            panic!("Unexpected null pointer")
+        };
+        UserTypeMetaIterator(inner, PhantomData)
     }
 }
 
@@ -178,8 +237,17 @@ pub struct FunctionIterator<'a>(*mut _CassIterator, PhantomData<&'a CassKeyspace
 unsafe impl Send for FunctionIterator<'_> {}
 unsafe impl Sync for FunctionIterator<'_> {}
 
+impl Drop for FunctionIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for FunctionIterator<'_> {
-    type Item<'a> = FunctionMeta<'a> where Self: 'a;
+    type Item<'a>
+        = FunctionMeta<'a>
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {
@@ -204,8 +272,17 @@ pub struct TableIterator<'a>(*mut _CassIterator, PhantomData<&'a CassKeyspaceMet
 unsafe impl Send for TableIterator<'_> {}
 unsafe impl Sync for TableIterator<'_> {}
 
+impl Drop for TableIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for TableIterator<'_> {
-    type Item<'a> = TableMeta<'a> where Self: 'a;
+    type Item<'a>
+        = TableMeta<'a>
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {
@@ -230,8 +307,17 @@ pub struct KeyspaceIterator<'a>(*mut _CassIterator, PhantomData<&'a CassSchemaMe
 unsafe impl Send for KeyspaceIterator<'_> {}
 unsafe impl Sync for KeyspaceIterator<'_> {}
 
+impl Drop for KeyspaceIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for KeyspaceIterator<'_> {
-    type Item<'a> = KeyspaceMeta<'a> where Self: 'a;
+    type Item<'a>
+        = KeyspaceMeta<'a>
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {
@@ -256,8 +342,17 @@ pub struct ColumnIterator<'a>(*mut _CassIterator, PhantomData<&'a CassTableMeta>
 unsafe impl Send for ColumnIterator<'_> {}
 unsafe impl Sync for ColumnIterator<'_> {}
 
+impl Drop for ColumnIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for ColumnIterator<'_> {
-    type Item<'a> = ColumnMeta<'a> where Self: 'a;
+    type Item<'a>
+        = ColumnMeta<'a>
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {
@@ -285,8 +380,17 @@ pub struct FieldIterator<'a>(*mut _CassIterator, PhantomData<&'a CassTableMeta>)
 unsafe impl Send for FieldIterator<'_> {}
 unsafe impl Sync for FieldIterator<'_> {}
 
+impl Drop for FieldIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for FieldIterator<'_> {
-    type Item<'a> = Field<'a> where Self: 'a;
+    type Item<'a>
+        = Field<'a>
+    where
+        Self: 'a;
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
@@ -298,7 +402,7 @@ impl LendingIterator for FieldIterator<'_> {
                     cass_iterator_get_meta_field_name(self.0, &mut name, &mut name_length)
                         .to_result(())
                         .and_then(|_| {
-                            let slice = slice::from_raw_parts(name as *const u8, name_length);
+                            let slice = raw_slice(name as *const u8, name_length);
                             let name = str::from_utf8(slice)?.to_owned();
                             let value = Value::build(cass_iterator_get_meta_field_value(self.0));
                             Ok(Some(Field { name, value }))
@@ -465,7 +569,10 @@ impl Drop for SetIterator<'_> {
 }
 
 impl LendingIterator for SetIterator<'_> {
-    type Item<'a> = Value<'a> where Self: 'a;
+    type Item<'a>
+        = Value<'a>
+    where
+        Self: 'a;
 
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
@@ -518,7 +625,10 @@ impl Drop for MapIterator<'_> {
 }
 
 impl LendingIterator for MapIterator<'_> {
-    type Item<'a> = (Value<'a>, Value<'a>) where Self: 'a;
+    type Item<'a>
+        = (Value<'a>, Value<'a>)
+    where
+        Self: 'a;
     fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
         unsafe {
             match cass_iterator_next(self.0) {

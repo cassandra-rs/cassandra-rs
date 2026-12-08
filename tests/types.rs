@@ -1,6 +1,5 @@
 mod help;
 
-#[cfg(feature = "early_access_min_tls_version")]
 use cassandra_cpp::SslTlsVersion;
 use cassandra_cpp::*;
 
@@ -71,6 +70,7 @@ fn test_parsing_printing_loglevel() {
 }
 
 #[test]
+#[allow(deprecated)] // PEER_IDENTITY_DNS must still work.
 fn test_using_ssl_verify_flags() {
     let mut ssl = Ssl::default();
     ssl.set_verify_flags(&[]);
@@ -80,6 +80,7 @@ fn test_using_ssl_verify_flags() {
 }
 
 #[test]
+#[allow(deprecated)] // PEER_IDENTITY_DNS must still work.
 fn test_parsing_printing_ssl_verify_flags() {
     for v in SslVerifyFlag::variants() {
         let s = v.to_string();
@@ -133,7 +134,6 @@ fn test_parsing_printing_batch_type() {
         .expect_err("Should have failed to parse");
 }
 
-#[cfg(feature = "early_access_min_tls_version")]
 #[test]
 fn test_using_min_tls_version() {
     let mut ssl = Ssl::default();
@@ -143,4 +143,39 @@ fn test_using_min_tls_version() {
         .expect("Failed to set TLS Version");
     ssl.set_min_protocol_version(SslTlsVersion::CASS_SSL_VERSION_TLS1_2)
         .expect("Failed to set TLS Version");
+}
+
+#[test]
+fn test_histogram_refresh_interval() {
+    let mut cluster = Cluster::default();
+    cluster
+        .set_histogram_refresh_interval(std::time::Duration::ZERO)
+        .expect_err("A zero refresh interval should be rejected");
+    cluster
+        .set_histogram_refresh_interval(std::time::Duration::from_secs(1))
+        .expect("Failed to set the histogram refresh interval");
+}
+
+#[tokio::test]
+async fn test_histogram_refresh() -> Result<()> {
+    let mut cluster = Cluster::default();
+    cluster.set_contact_points("127.0.0.1")?;
+    cluster.set_load_balance_round_robin();
+    cluster.set_constant_reconnect(std::time::Duration::from_millis(500));
+    cluster.set_histogram_refresh_interval(std::time::Duration::from_millis(500))?;
+    let session = cluster.connect().await?;
+
+    for _ in 0..5 {
+        session
+            .execute("SELECT release_version FROM system.local")
+            .await?;
+    }
+    // After the interval, the next snapshot covers the queries above.
+    tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+    assert!(session.get_metrics().max_us > 0);
+
+    // After another interval with no queries, the next snapshot is empty.
+    tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+    assert_eq!(session.get_metrics().max_us, 0);
+    Ok(())
 }

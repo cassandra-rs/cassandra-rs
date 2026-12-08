@@ -2,16 +2,16 @@ use crate::cassandra::iterator::ColumnIterator;
 use crate::cassandra::iterator::FieldIterator;
 
 use crate::cassandra::schema::column_meta::ColumnMeta;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::Value;
 use crate::cassandra_sys::cass_iterator_columns_from_table_meta;
 use crate::cassandra_sys::cass_iterator_fields_from_table_meta;
 use crate::cassandra_sys::cass_table_meta_clustering_key;
 use crate::cassandra_sys::cass_table_meta_clustering_key_count;
 use crate::cassandra_sys::cass_table_meta_column;
-use crate::cassandra_sys::cass_table_meta_column_by_name;
+use crate::cassandra_sys::cass_table_meta_column_by_name_n;
 use crate::cassandra_sys::cass_table_meta_column_count;
-use crate::cassandra_sys::cass_table_meta_field_by_name;
+use crate::cassandra_sys::cass_table_meta_field_by_name_n;
 use crate::cassandra_sys::cass_table_meta_name;
 use crate::cassandra_sys::cass_table_meta_partition_key;
 use crate::cassandra_sys::cass_table_meta_partition_key_count;
@@ -20,7 +20,6 @@ use crate::cassandra_sys::CassTableMeta as _CassTableMeta;
 use std::marker::PhantomData;
 
 use std::os::raw::c_char;
-use std::slice;
 
 use std::str;
 
@@ -60,9 +59,10 @@ impl<'a> TableMeta<'a> {
     pub fn column_by_name(&self, name: &str) -> ColumnMeta<'a> {
         // TODO: can return NULL
         unsafe {
-            ColumnMeta::build(cass_table_meta_column_by_name(
+            ColumnMeta::build(cass_table_meta_column_by_name_n(
                 self.0,
                 name.as_ptr() as *const c_char,
+                name.len(),
             ))
         }
     }
@@ -73,7 +73,7 @@ impl<'a> TableMeta<'a> {
         let mut name_length = 0;
         unsafe {
             cass_table_meta_name(self.0, &mut name, &mut name_length);
-            str::from_utf8(slice::from_raw_parts(name as *const u8, name_length))
+            str::from_utf8(raw_slice(name as *const u8, name_length))
                 .expect("must be utf8")
                 .to_owned()
         }
@@ -129,7 +129,8 @@ impl<'a> TableMeta<'a> {
     pub fn field_by_name(&self, name: &str) -> Option<Value<'a>> {
         // fixme replace CassValule with a custom type
         unsafe {
-            let value = cass_table_meta_field_by_name(self.0, name.as_ptr() as *const c_char);
+            let value =
+                cass_table_meta_field_by_name_n(self.0, name.as_ptr() as *const c_char, name.len());
             if value.is_null() {
                 None
             } else {
