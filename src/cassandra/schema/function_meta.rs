@@ -125,16 +125,14 @@ impl<'a> FunctionMeta<'a> {
         }
     }
 
-    /// Gets the function's argument and type for the provided name.
-    pub fn argument_type_by_name(&self, name: &str) -> ConstDataType<'a> {
+    /// Gets the type of the function's argument with the provided name, or `None`
+    /// if there is no such argument.
+    pub fn argument_type_by_name(&self, name: &str) -> Option<ConstDataType<'a>> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
-            // TODO: can return NULL
-            ConstDataType::build(cass_function_meta_argument_type_by_name_n(
-                self.0,
-                name_ptr,
-                name.len(),
-            ))
+            let data_type =
+                cass_function_meta_argument_type_by_name_n(self.0, name_ptr, name.len());
+            (!data_type.is_null()).then(|| ConstDataType::build(data_type))
         }
     }
 
@@ -145,15 +143,13 @@ impl<'a> FunctionMeta<'a> {
 
     /// Gets a metadata field for the provided name. Metadata fields allow direct
     /// access to the column data found in the underlying "functions" metadata table.
-    pub fn field_by_name(&self, name: &str) -> Value<'a> {
+    ///
+    /// Returns `None` if there is no such field.
+    pub fn field_by_name(&self, name: &str) -> Option<Value<'a>> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
-            // TODO: can return NULL
-            Value::build(cass_function_meta_field_by_name_n(
-                self.0,
-                name_ptr,
-                name.len(),
-            ))
+            let value = cass_function_meta_field_by_name_n(self.0, name_ptr, name.len());
+            (!value.is_null()).then(|| Value::build(value))
         }
     }
 }

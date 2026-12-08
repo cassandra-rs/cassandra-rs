@@ -714,7 +714,8 @@ async fn test_user_type_meta_iter() -> Result<()> {
     // The schema metadata is refreshed asynchronously after DDL.
     tokio::time::sleep(Duration::from_millis(500)).await;
     let schema = session.get_schema_meta();
-    let keyspace = schema.get_keyspace_by_name("examples");
+    let keyspace = schema.get_keyspace_by_name("examples").unwrap();
+    assert!(schema.get_keyspace_by_name("no_such_keyspace").is_none());
     let mut udts = keyspace.user_type_meta_iter();
     let mut count = 0;
     while let Some(udt) = udts.next() {
