@@ -8,6 +8,14 @@ version number is tracked in `Cargo.toml`.
 
 ## [Unreleased]
 
+### Added
+
+### Changed
+
+### Fixed
+
+## [4.0.0] - 2026-12-08
+
 This is a breaking release. It requires `cassandra-cpp-sys` 2.0. See
 [the README](README.md#driver-enums-and-safer-lookups-version-40) for a summary.
 
@@ -411,7 +419,8 @@ First release of https://github.com/Metaswitch/cassandra-rs
 ## [0.8.1] - 2016-12-13
 Last release of https://github.com/tupshin/cassandra-rs
 
-[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...HEAD
+[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/4.0.0...HEAD
+[4.0.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...4.0.0
 [3.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...3.1.0
 [3.0.2]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.1...3.0.2
 [3.0.1]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.0...3.0.1
