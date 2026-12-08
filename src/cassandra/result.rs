@@ -114,10 +114,13 @@ impl CassResult {
         unsafe { ValueType::build(cass_result_column_type(self.0, index)) }
     }
 
-    /// Gets the column datatype at index for the specified result.
-    pub fn column_data_type(&self, index: usize) -> ConstDataType {
-        // TODO: can return NULL
-        unsafe { ConstDataType::build(cass_result_column_data_type(self.0, index)) }
+    /// Gets the column datatype at index for the specified result, or `None` if
+    /// the index is out of range.
+    pub fn column_data_type(&self, index: usize) -> Option<ConstDataType<'_>> {
+        unsafe {
+            let data_type = cass_result_column_data_type(self.0, index);
+            (!data_type.is_null()).then(|| ConstDataType::build(data_type))
+        }
     }
 
     /// Gets the first row of the result.

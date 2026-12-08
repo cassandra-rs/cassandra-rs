@@ -1,3 +1,4 @@
+use crate::cassandra::error::*;
 use crate::cassandra::util::{Protected, ProtectedInner};
 use crate::cassandra_sys::cass_retry_policy_default_new;
 use crate::cassandra_sys::cass_retry_policy_downgrading_consistency_new;
@@ -5,6 +6,7 @@ use crate::cassandra_sys::cass_retry_policy_fallthrough_new;
 use crate::cassandra_sys::cass_retry_policy_free;
 use crate::cassandra_sys::cass_retry_policy_logging_new;
 use crate::cassandra_sys::CassRetryPolicy as _RetryPolicy;
+use crate::cassandra_sys::CASS_ERROR_LIB_BAD_PARAMS;
 
 /// The selected retry policy
 #[derive(Debug)]
@@ -60,10 +62,16 @@ impl RetryPolicy {
     /// A retry policy that logs the decisions of `child_retry_policy`, at INFO
     /// level.
     ///
-    /// Panics if `child_retry_policy` is itself a logging policy.
-    pub fn logging_new(child_retry_policy: RetryPolicy) -> Self {
-        // TODO: can return NULL
-        unsafe { RetryPolicy::build(cass_retry_policy_logging_new(child_retry_policy.0)) }
+    /// Returns an error if `child_retry_policy` is itself a logging policy.
+    pub fn logging_new(child_retry_policy: RetryPolicy) -> Result<Self> {
+        unsafe {
+            let policy = cass_retry_policy_logging_new(child_retry_policy.0);
+            if policy.is_null() {
+                Err(CASS_ERROR_LIB_BAD_PARAMS.to_error())
+            } else {
+                Ok(RetryPolicy::build(policy))
+            }
+        }
     }
 }
 
