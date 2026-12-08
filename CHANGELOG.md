@@ -4,9 +4,17 @@ All notable changes to this project will be documented in this file.
 
 This file's format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/). The
-version number is tracked in the file `VERSION`.
+version number is tracked in `Cargo.toml`.
 
 ## [Unreleased]
+
+### Added
+
+### Changed
+
+### Fixed
+
+## [3.1.0] - 2026-12-08
 
 ### Added
 - `Cluster::set_histogram_refresh_interval`, which sets how often the latency
@@ -356,7 +364,8 @@ First release of https://github.com/Metaswitch/cassandra-rs
 ## [0.8.1] - 2016-12-13
 Last release of https://github.com/tupshin/cassandra-rs
 
-[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...HEAD
+[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...HEAD
+[3.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...3.1.0
 [3.0.2]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.1...3.0.2
 [3.0.1]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.0...3.0.1
 [3.0.0]: https://github.com/cassandra-rs/cassandra-rs/compare/2.0.1...3.0.0
