@@ -5,8 +5,8 @@
 # cassandra-cpp
 
 This is a maintained Rust project that
-exposes the DataStax cpp driver at https://github.com/datastax/cpp-driver/
-in a somewhat-sane crate.
+exposes the Apache Cassandra C/C++ driver at https://github.com/apache/cassandra-cpp-driver/
+(previously the DataStax cpp driver) in a somewhat-sane crate.
 It was originally a fork of https://github.com/tupshin/cassandra-rs but that is no longer maintained.
 
 It is a wrapper around the raw driver binding crate [cassandra-cpp-sys](https://github.com/cassandra-rs/cassandra-sys-rs).
@@ -18,10 +18,10 @@ It is a wrapper around the raw driver binding crate [cassandra-cpp-sys](https://
 
 ### Local environment
 
-For this crate to work, you must first have installed a sufficiently-recent version of the datastax-cpp driver (at least 2.16).
+For this crate to work, you must first install the C/C++ driver, version 2.17.0 or later.
 Follow the steps in the
-[cpp driver docs](https://github.com/datastax/cpp-driver/tree/master/topics#installation)
-to do so. Pre-built packages are available for most platforms.
+[driver docs](https://github.com/apache/cassandra-cpp-driver/tree/trunk/topics/installation)
+to do so.
 
 Make sure that the driver (specifically `libcassandra_static.a` and `libcassandra.so`) are in your `/usr/local/lib64/` directory
 
