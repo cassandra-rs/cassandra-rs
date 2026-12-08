@@ -1,6 +1,5 @@
 mod help;
 
-#[cfg(feature = "early_access_min_tls_version")]
 use cassandra_cpp::SslTlsVersion;
 use cassandra_cpp::*;
 
@@ -133,7 +132,6 @@ fn test_parsing_printing_batch_type() {
         .expect_err("Should have failed to parse");
 }
 
-#[cfg(feature = "early_access_min_tls_version")]
 #[test]
 fn test_using_min_tls_version() {
     let mut ssl = Ssl::default();

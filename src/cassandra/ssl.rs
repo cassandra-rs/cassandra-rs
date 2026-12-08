@@ -5,12 +5,10 @@ use crate::cassandra_sys::cass_ssl_add_trusted_cert_n;
 use crate::cassandra_sys::cass_ssl_free;
 use crate::cassandra_sys::cass_ssl_new;
 use crate::cassandra_sys::cass_ssl_set_cert_n;
-#[cfg(feature = "early_access_min_tls_version")]
 use crate::cassandra_sys::cass_ssl_set_min_protocol_version;
 use crate::cassandra_sys::cass_ssl_set_private_key_n;
 use crate::cassandra_sys::cass_ssl_set_verify_flags;
 use crate::cassandra_sys::CassSsl as _Ssl;
-#[cfg(feature = "early_access_min_tls_version")]
 pub use crate::cassandra_sys::CassSslTlsVersion as SslTlsVersion;
 use crate::cassandra_sys::CassSslVerifyFlags;
 
@@ -128,7 +126,6 @@ impl Ssl {
     }
 
     /// Set minimum TLS version. This helps avoid TLS downgrade attacks.
-    #[cfg(feature = "early_access_min_tls_version")]
     pub fn set_min_protocol_version(
         &mut self,
         min_tls_version: SslTlsVersion,
