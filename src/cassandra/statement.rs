@@ -90,8 +90,6 @@ impl StatementInner {
 /// (adhoc) statement or a prepared statement. It maintains the queries' parameter
 /// values along with query options (consistency level, paging state, etc.)
 ///
-/// <b>Note:</b> Parameters for regular queries are not supported by the binary protocol
-/// version 1.
 #[derive(Debug)]
 pub struct Statement(StatementInner, Session);
 
@@ -396,10 +394,12 @@ impl Statement {
         unsafe { cass_statement_add_key_index(self.inner(), index).to_result(self) }
     }
 
-    /// Sets the statement's keyspace for use with token-aware routing.
+    /// Sets the statement's keyspace for use with token-aware routing. With
+    /// protocol version 5 and later, the keyspace is also used to run the
+    /// statement, overriding the session's keyspace.
     ///
-    /// This is not necessary for prepared statements, as the keyspace
-    /// is determined in the metadata processed in the prepare phase.
+    /// This returns an error for a statement created from a prepared statement,
+    /// because the keyspace comes from the metadata processed in the prepare phase.
     pub fn set_keyspace(&mut self, keyspace: String) -> Result<&mut Self> {
         unsafe {
             let keyspace_ptr = keyspace.as_ptr() as *const c_char;
@@ -410,7 +410,7 @@ impl Statement {
 
     /// Sets the statement's consistency level.
     ///
-    /// <b>Default:</b> CASS_CONSISTENCY_LOCAL_ONE
+    /// <b>Default:</b> `Consistency::LOCAL_ONE`
     pub fn set_consistency(&mut self, consistency: Consistency) -> Result<&mut Self> {
         unsafe { cass_statement_set_consistency(self.inner(), consistency.inner()).to_result(self) }
     }
@@ -500,9 +500,6 @@ impl Statement {
     }
 
     /// Binds a null to all the values with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_null_by_name(&mut self, name: &str) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -558,9 +555,6 @@ impl Statement {
     }
 
     /// Binds a "date" to all the values with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_uint32_by_name(&mut self, name: &str, value: u32) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -591,9 +585,6 @@ impl Statement {
     }
 
     /// Binds a "float" to all the values with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_float_by_name(&mut self, name: &str, value: f32) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -608,9 +599,6 @@ impl Statement {
     }
 
     /// Binds a "double" to all the values with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_double_by_name(&mut self, name: &str, value: f64) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -632,9 +620,6 @@ impl Statement {
     }
 
     /// Binds a "boolean" to all the values with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_bool_by_name(&mut self, name: &str, value: bool) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -660,9 +645,6 @@ impl Statement {
 
     /// Binds an "ascii", "text" or "varchar" to all the values
     /// with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_string_by_name(&mut self, name: &str, value: &str) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -693,9 +675,6 @@ impl Statement {
 
     /// Binds a "blob", "varint" or "custom" to all the values with the
     /// specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_bytes_by_name(&mut self, name: &str, mut value: Vec<u8>) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -717,9 +696,6 @@ impl Statement {
 
     /// Binds a "uuid" or "timeuuid" to all the values
     /// with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_uuid_by_name(&mut self, name: &str, value: Uuid) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -791,9 +767,6 @@ impl Statement {
 
     /// Bind a "map" to all the values with the
     /// specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_map_by_name(&mut self, name: &str, map: Map) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -815,9 +788,6 @@ impl Statement {
 
     /// Bind a "set" to all the values with the
     /// specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_set_by_name(&mut self, name: &str, collection: Set) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -840,9 +810,6 @@ impl Statement {
 
     /// Bind a "list" to all the values with the
     /// specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_list_by_name(&mut self, name: &str, collection: List) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
@@ -862,9 +829,6 @@ impl Statement {
     }
 
     /// Bind a "tuple" to all the values with the specified name.
-    ///
-    /// This can only be used with statements created by
-    /// cass_prepared_bind().
     pub fn bind_tuple_by_name(&mut self, name: &str, value: Tuple) -> Result<&mut Self> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;

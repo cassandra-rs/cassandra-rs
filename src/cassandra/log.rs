@@ -44,13 +44,16 @@ enhance_nullary_enum!(LogLevel, CassLogLevel_, {
 /// Sets the log level.
 ///
 /// <b>Note:</b> This needs to be done before any call that might log, such as
-/// any of the cass_cluster_*() or cass_ssl_*() functions.
+/// creating a [`Cluster`](crate::Cluster) or an [`Ssl`](crate::Ssl).
+///
 /// <b>Default:</b> WARN
 pub fn set_level(level: LogLevel) {
     unsafe { cass_log_set_level(level.inner()) }
 }
 
-/// unset the logger that receives all Cassandra driver logs.
+/// Unset the logger that receives all Cassandra driver logs. The driver
+/// discards all logs after this call; it does not go back to its default
+/// logger, which writes to stderr.
 pub fn unset_logger() {
     unsafe { cass_log_set_callback(None, ptr::null_mut()) }
 }

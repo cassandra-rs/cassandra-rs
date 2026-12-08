@@ -70,6 +70,7 @@ fn test_parsing_printing_loglevel() {
 }
 
 #[test]
+#[allow(deprecated)] // PEER_IDENTITY_DNS must still work.
 fn test_using_ssl_verify_flags() {
     let mut ssl = Ssl::default();
     ssl.set_verify_flags(&[]);
@@ -79,6 +80,7 @@ fn test_using_ssl_verify_flags() {
 }
 
 #[test]
+#[allow(deprecated)] // PEER_IDENTITY_DNS must still work.
 fn test_parsing_printing_ssl_verify_flags() {
     for v in SslVerifyFlag::variants() {
         let s = v.to_string();
