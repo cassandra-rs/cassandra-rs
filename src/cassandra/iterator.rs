@@ -5,7 +5,7 @@ use crate::cassandra::schema::column_meta::ColumnMeta;
 use crate::cassandra::schema::function_meta::FunctionMeta;
 use crate::cassandra::schema::keyspace_meta::KeyspaceMeta;
 use crate::cassandra::schema::table_meta::TableMeta;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::Value;
 
 // use cassandra_sys::CassIteratorType as _CassIteratorType;
@@ -33,7 +33,7 @@ use crate::cassandra_sys::CassTableMeta;
 use crate::cassandra_sys::CassValue as _CassValue;
 
 use std::marker::PhantomData;
-use std::{slice, str};
+use std::str;
 
 /// Iterator that only allows access to a single item at a time. You must stop
 /// using the returned item before getting the next.
@@ -157,7 +157,7 @@ impl UserTypeIterator<'_> {
             cass_iterator_get_user_type_field_name(self.0, &mut name, &mut name_length)
                 .to_result(())
                 .and_then(|_| {
-                    let slice = slice::from_raw_parts(name as *const u8, name_length);
+                    let slice = raw_slice(name as *const u8, name_length);
                     let name = str::from_utf8(slice)?.to_owned();
                     Ok(name)
                 })
@@ -319,7 +319,7 @@ impl LendingIterator for FieldIterator<'_> {
                     cass_iterator_get_meta_field_name(self.0, &mut name, &mut name_length)
                         .to_result(())
                         .and_then(|_| {
-                            let slice = slice::from_raw_parts(name as *const u8, name_length);
+                            let slice = raw_slice(name as *const u8, name_length);
                             let name = str::from_utf8(slice)?.to_owned();
                             let value = Value::build(cass_iterator_get_meta_field_value(self.0));
                             Ok(Some(Field { name, value }))

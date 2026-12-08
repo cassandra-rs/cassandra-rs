@@ -1,5 +1,5 @@
 use crate::cassandra::consistency::Consistency;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::ValueType;
 use crate::cassandra::write_type::WriteType;
 
@@ -25,7 +25,7 @@ use crate::Session;
 use std::ffi::CStr;
 use std::fmt::Debug;
 
-use std::{slice, str};
+use std::str;
 
 // Define the errors that may be returned by this driver.
 error_chain! {
@@ -325,7 +325,7 @@ where
         CASS_OK => (),
         _ => return None,
     }
-    let slice = slice::from_raw_parts(msg as *const u8, msg_len);
+    let slice = raw_slice(msg as *const u8, msg_len);
     Some(String::from_utf8_lossy(slice).into_owned())
 }
 

@@ -2,7 +2,7 @@ use crate::cassandra::custom_payload::CustomPayloadResponse;
 use crate::cassandra::error::*;
 use crate::cassandra::prepared::PreparedStatement;
 use crate::cassandra::result::CassResult;
-use crate::cassandra::util::{Protected, ProtectedWithSession};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedWithSession};
 
 use crate::cassandra_sys::cass_future_custom_payload_item;
 use crate::cassandra_sys::cass_future_custom_payload_item_count;
@@ -26,7 +26,6 @@ use std::future::Future;
 use std::marker::PhantomData;
 use std::mem;
 use std::pin::Pin;
-use std::slice;
 use std::str;
 use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
@@ -166,15 +165,10 @@ unsafe fn payloads_from_future(future: *mut _Future) -> Result<CustomPayloadResp
             )
             .to_result((name, name_length, value, value_size))
             .and_then(|(name, name_length, value, value_size)| {
-                let name_slice = slice::from_raw_parts(name as *const u8, name_length);
+                let name_slice = raw_slice(name as *const u8, name_length);
                 str::from_utf8(name_slice)
                     .map_err(|err| err.into())
-                    .map(|name| {
-                        (
-                            name.to_string(),
-                            slice::from_raw_parts(value, value_size).to_vec(),
-                        )
-                    })
+                    .map(|name| (name.to_string(), raw_slice(value, value_size).to_vec()))
             })
         })
         .collect::<Result<CustomPayloadResponse>>()

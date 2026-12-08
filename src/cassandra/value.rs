@@ -4,7 +4,7 @@ use crate::cassandra::inet::Inet;
 use crate::cassandra::iterator::MapIterator;
 use crate::cassandra::iterator::SetIterator;
 use crate::cassandra::iterator::UserTypeIterator;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::uuid::Uuid;
 
 use crate::cassandra_sys::cass_bool_t;
@@ -47,7 +47,6 @@ use std::fmt;
 use std::fmt::{Debug, Display, Formatter};
 use std::marker::PhantomData;
 
-use std::slice;
 use std::str;
 
 /// The type of a Cassandra value.
@@ -293,7 +292,7 @@ impl<'a> Value<'a> {
         unsafe {
             cass_value_get_bytes(self.0, &mut output, &mut output_size)
                 .to_result((output, output_size))
-                .map(|(output, output_size)| slice::from_raw_parts(output, output_size))
+                .map(|(output, output_size)| raw_slice(output, output_size))
         }
     }
 
@@ -394,7 +393,7 @@ impl<'a> Value<'a> {
             cass_value_get_string(self.0, &mut message_ptr, &mut message_length)
                 .to_result(())
                 .and_then(|_| {
-                    let slice = slice::from_raw_parts(message_ptr as *const u8, message_length);
+                    let slice = raw_slice(message_ptr as *const u8, message_length);
                     Ok(str::from_utf8(slice)?)
                 })
         }
@@ -481,7 +480,7 @@ impl<'a> Value<'a> {
             cass_value_get_decimal(self.0, &mut varint, &mut varint_size, &mut scale)
                 .to_result((varint, varint_size, scale))
                 .map(|(varint, varint_size, scale)| {
-                    let slice = slice::from_raw_parts(varint, varint_size);
+                    let slice = raw_slice(varint, varint_size);
                     let bigint = BigInt::from_signed_bytes_be(slice);
                     BigDecimal::new(bigint, scale as i64)
                 })

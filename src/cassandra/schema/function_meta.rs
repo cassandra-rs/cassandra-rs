@@ -1,7 +1,7 @@
 use crate::cassandra::data_type::ConstDataType;
 use crate::cassandra::error::*;
 use crate::cassandra::iterator::FieldIterator;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::Value;
 
 use crate::cassandra_sys::cass_function_meta_argument;
@@ -20,7 +20,7 @@ use crate::cassandra_sys::CassFunctionMeta as _CassFunctionMeta;
 
 use std::marker::PhantomData;
 use std::os::raw::c_char;
-use std::{slice, str};
+use std::str;
 
 /// The metadata for a function
 //
@@ -55,7 +55,7 @@ impl<'a> FunctionMeta<'a> {
         let mut name_length = 0;
         unsafe {
             cass_function_meta_name(self.0, &mut name, &mut name_length);
-            str::from_utf8(slice::from_raw_parts(name as *const u8, name_length))
+            str::from_utf8(raw_slice(name as *const u8, name_length))
                 .expect("must be utf8")
                 .to_owned()
         }
@@ -69,7 +69,7 @@ impl<'a> FunctionMeta<'a> {
         let mut name_length = 0;
         unsafe {
             cass_function_meta_full_name(self.0, &mut name, &mut name_length);
-            str::from_utf8(slice::from_raw_parts(name as *const u8, name_length))
+            str::from_utf8(raw_slice(name as *const u8, name_length))
                 .expect("must be utf8")
                 .to_owned()
         }
@@ -81,7 +81,7 @@ impl<'a> FunctionMeta<'a> {
         let mut name_length = 0;
         unsafe {
             cass_function_meta_body(self.0, &mut name, &mut name_length);
-            str::from_utf8(slice::from_raw_parts(name as *const u8, name_length))
+            str::from_utf8(raw_slice(name as *const u8, name_length))
                 .expect("must be utf8")
                 .to_owned()
         }
@@ -93,7 +93,7 @@ impl<'a> FunctionMeta<'a> {
         let mut name_length = 0;
         unsafe {
             cass_function_meta_language(self.0, &mut name, &mut name_length);
-            str::from_utf8(slice::from_raw_parts(name as *const u8, name_length))
+            str::from_utf8(raw_slice(name as *const u8, name_length))
                 .expect("must be utf8")
                 .to_owned()
         }
@@ -117,7 +117,7 @@ impl<'a> FunctionMeta<'a> {
         unsafe {
             cass_function_meta_argument(self.0, index, &mut name, &mut name_length, &mut data_type)
                 .to_result(())?;
-            let name = str::from_utf8(slice::from_raw_parts(name as *const u8, name_length))
+            let name = str::from_utf8(raw_slice(name as *const u8, name_length))
                 .expect("must be utf8")
                 .to_owned();
             let data_type = ConstDataType::build(data_type);

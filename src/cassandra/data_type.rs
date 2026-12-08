@@ -93,8 +93,11 @@ impl ConstDataType<'_> {
 
 impl DataType {
     /// Creates a new data type with value type.
+    ///
+    /// Panics if the driver cannot create the data type, for example for
+    /// `ValueType::UNKNOWN`.
     pub fn new(value_type: ValueType) -> Self {
-        unsafe { DataType(cass_data_type_new(value_type.inner())) }
+        unsafe { DataType::build(cass_data_type_new(value_type.inner())) }
     }
 
     /// Creates a new data type from an existing data type.
@@ -105,17 +108,17 @@ impl DataType {
 
     /// Creates a new data type from an existing data type.
     pub fn new_from_existing(&self) -> Self {
-        unsafe { DataType(cass_data_type_new_from_existing(self.0)) }
+        unsafe { DataType::build(cass_data_type_new_from_existing(self.0)) }
     }
 
     /// Creates a new tuple data type.
     pub fn new_tuple(item_count: usize) -> Self {
-        unsafe { DataType(cass_data_type_new_tuple(item_count)) }
+        unsafe { DataType::build(cass_data_type_new_tuple(item_count)) }
     }
 
     /// Creates a new UDT (user defined type) data type.
     pub fn new_udt(field_count: usize) -> DataType {
-        unsafe { DataType(cass_data_type_new_udt(field_count)) }
+        unsafe { DataType::build(cass_data_type_new_udt(field_count)) }
     }
 
     /// Gets the value type of the specified data type.
