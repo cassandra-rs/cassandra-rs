@@ -55,6 +55,28 @@ For a straightforward example see [`simple.rs`](examples/simple.rs).
 There are additional examples included with the project in [`tests`](tests/) and
 [`examples`](examples/).
 
+## Driver enums and safer lookups (version 4.0)
+
+Version 4.0 uses `cassandra-cpp-sys` 2.0, which fixes undefined behaviour when
+the driver returns an enum value that the crate does not know, for example a
+server error code from a newer protocol version. The main changes are:
+
+- `CassErrorCode` has a new variant, `UNRECOGNIZED(u32)`, which holds the raw
+  driver error code. `Consistency`, `WriteType` and `ValueType` map values that
+  the crate does not know to their `UNKNOWN` variant, and are now
+  `#[non_exhaustive]`, so a `match` on them needs a `_` arm.
+- Lookups by name or index return `Option` instead of panicking, for example
+  `SchemaMeta::get_keyspace_by_name` and `TableMeta::column_by_name`.
+- The `DataType` getters (`type_name`, `keyspace`, `class_name`,
+  `sub_type_name`) return `Result<String>`, and its mutators take `&mut self`.
+- `ColumnMeta::get_type` returns `ColumnType`, and `SslTlsVersion` is a Rust enum
+  with variants `TLS1`, `TLS1_1` and `TLS1_2`.
+- The deprecated no-op `Cluster` setters, `Cluster::set_reconnect_wait_time` (use
+  `set_constant_reconnect`) and the `early_access_min_tls_version` feature are
+  removed.
+
+See the [`CHANGELOG`](CHANGELOG.md) for the full list.
+
 ## Lending iterator API (version 3.0)
 
 Version 3.0 fixes a soundness issue with the previous API. The iterators in the
@@ -160,10 +182,6 @@ shim (e.g., `futures::compat`).
 The API changed significantly in version 0.10.
 (Version 0.9 was skipped, for consistency with the `cassandra-cpp-sys` version number.)
 For a summary of the main changes, see [`CHANGELOG`](CHANGELOG.md#0100).
-
-## Feature flags
-
-The feature flag `early_access_min_tls_version` is deprecated and does nothing. It enabled `Ssl::set_min_protocol_version` before the driver function was in a released driver. The function shipped in driver 2.17.0, and the method is now always available. The flag will be removed in the next breaking release.
 
 ## License
 
