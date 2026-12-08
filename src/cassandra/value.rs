@@ -12,6 +12,7 @@ use crate::cassandra_sys::cass_bool_t;
 use crate::cassandra_sys::cass_iterator_fields_from_user_type;
 use crate::cassandra_sys::cass_iterator_from_collection;
 use crate::cassandra_sys::cass_iterator_from_map;
+use crate::cassandra_sys::cass_iterator_from_tuple;
 use crate::cassandra_sys::cass_true;
 use crate::cassandra_sys::cass_value_data_type;
 use crate::cassandra_sys::cass_value_get_bool;
@@ -336,7 +337,11 @@ impl<'a> Value<'a> {
         unsafe {
             match self.get_type() {
                 ValueType::SET | ValueType::LIST | ValueType::TUPLE => {
-                    let iter = cass_iterator_from_collection(self.0);
+                    let iter = if self.get_type() == ValueType::TUPLE {
+                        cass_iterator_from_tuple(self.0)
+                    } else {
+                        cass_iterator_from_collection(self.0)
+                    };
                     if iter.is_null() {
                         // No iterator, probably because this set is_null. Complain.
                         Err(CASS_ERROR_LIB_NULL_VALUE.to_error())

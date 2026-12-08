@@ -28,7 +28,7 @@ pub use crate::cassandra::iterator::LendingIterator;
 // pub use cassandra::metrics::*;
 pub use crate::cassandra::iterator::{
     AggregateIterator, ColumnIterator, FieldIterator, FunctionIterator, KeyspaceIterator,
-    MapIterator, SetIterator, TableIterator, UserTypeIterator,
+    MapIterator, SetIterator, TableIterator, UserTypeIterator, UserTypeMetaIterator,
 };
 #[cfg(feature = "log")]
 pub use crate::cassandra::log::set_log_logger;
