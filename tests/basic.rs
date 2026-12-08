@@ -738,3 +738,24 @@ async fn test_whitelist_filtering() -> Result<()> {
         .await?;
     Ok(())
 }
+
+#[tokio::test]
+async fn test_column_type() -> Result<()> {
+    let session = help::create_test_session().await;
+    help::create_example_keyspace(&session).await;
+    create_basic_table(&session).await?;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let schema = session.get_schema_meta();
+    let keyspace = schema.get_keyspace_by_name("examples").unwrap();
+    let table = keyspace.table_by_name("basic").unwrap();
+    assert_eq!(
+        table.column_by_name("key").unwrap().get_type(),
+        ColumnType::PARTITION_KEY
+    );
+    assert_eq!(
+        table.column_by_name("txt").unwrap().get_type(),
+        ColumnType::REGULAR
+    );
+    assert!(table.column_by_name("no_such_column").is_none());
+    Ok(())
+}

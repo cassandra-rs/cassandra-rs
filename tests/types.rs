@@ -137,11 +137,11 @@ fn test_parsing_printing_batch_type() {
 #[test]
 fn test_using_min_tls_version() {
     let mut ssl = Ssl::default();
-    ssl.set_min_protocol_version(SslTlsVersion::CASS_SSL_VERSION_TLS1)
+    ssl.set_min_protocol_version(SslTlsVersion::TLS1)
         .expect("Failed to set TLS Version");
-    ssl.set_min_protocol_version(SslTlsVersion::CASS_SSL_VERSION_TLS1_1)
+    ssl.set_min_protocol_version(SslTlsVersion::TLS1_1)
         .expect("Failed to set TLS Version");
-    ssl.set_min_protocol_version(SslTlsVersion::CASS_SSL_VERSION_TLS1_2)
+    ssl.set_min_protocol_version(SslTlsVersion::TLS1_2)
         .expect("Failed to set TLS Version");
 }
 
@@ -215,4 +215,13 @@ fn test_exponential_reconnect() {
             std::time::Duration::from_secs(1),
         )
         .expect_err("A maximum delay below the base delay should be rejected");
+}
+
+#[test]
+fn test_parsing_printing_tls_version() {
+    for v in SslTlsVersion::variants() {
+        let s = v.to_string();
+        assert_eq!(s.parse::<SslTlsVersion>().unwrap(), *v);
+    }
+    assert_eq!(SslTlsVersion::TLS1_2.to_string(), "TLS1_2");
 }
