@@ -1,3 +1,4 @@
+use crate::cassandra::data_type::ConstDataType;
 use crate::cassandra::error::*;
 use crate::cassandra::field::Field;
 use crate::cassandra::schema::aggregate_meta::AggregateMeta;
@@ -22,6 +23,7 @@ use crate::cassandra_sys::cass_iterator_get_map_value;
 use crate::cassandra_sys::cass_iterator_get_meta_field_name;
 use crate::cassandra_sys::cass_iterator_get_meta_field_value;
 use crate::cassandra_sys::cass_iterator_get_table_meta;
+use crate::cassandra_sys::cass_iterator_get_user_type;
 use crate::cassandra_sys::cass_iterator_get_user_type_field_name;
 use crate::cassandra_sys::cass_iterator_get_user_type_field_value;
 use crate::cassandra_sys::cass_iterator_get_value;
@@ -170,6 +172,57 @@ impl UserTypeIterator<'_> {
     }
 }
 
+/// Iterator over the user defined types (UDTs) in a keyspace. Each item is the
+/// data type of one UDT.
+///
+/// A Cassandra iterator is a `LendingIterator` because it borrows from some
+/// underlying value, but owns a single item. Each time `next()` is invoked it
+/// decodes the current item into that item, thus invalidating its previous
+/// value.
+#[derive(Debug)]
+pub struct UserTypeMetaIterator<'a>(*mut _CassIterator, PhantomData<&'a CassKeyspaceMeta>);
+
+// The underlying C type has no thread-local state, and forbids only concurrent
+// mutation/free: https://datastax.github.io/cpp-driver/topics/#thread-safety
+unsafe impl Send for UserTypeMetaIterator<'_> {}
+unsafe impl Sync for UserTypeMetaIterator<'_> {}
+
+impl Drop for UserTypeMetaIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
+impl LendingIterator for UserTypeMetaIterator<'_> {
+    type Item<'a>
+        = ConstDataType<'a>
+    where
+        Self: 'a;
+    fn next(&mut self) -> Option<<Self as LendingIterator>::Item<'_>> {
+        unsafe {
+            match cass_iterator_next(self.0) {
+                cass_false => None,
+                cass_true => Some(ConstDataType::build(cass_iterator_get_user_type(self.0))),
+            }
+        }
+    }
+}
+
+impl ProtectedInner<*mut _CassIterator> for UserTypeMetaIterator<'_> {
+    fn inner(&self) -> *mut _CassIterator {
+        self.0
+    }
+}
+
+impl Protected<*mut _CassIterator> for UserTypeMetaIterator<'_> {
+    fn build(inner: *mut _CassIterator) -> Self {
+        if inner.is_null() {
+            panic!("Unexpected null pointer")
+        };
+        UserTypeMetaIterator(inner, PhantomData)
+    }
+}
+
 /// Iterator over the functions in a keyspace.
 ///
 /// A Cassandra iterator is a `LendingIterator` because it borrows from some
@@ -183,6 +236,12 @@ pub struct FunctionIterator<'a>(*mut _CassIterator, PhantomData<&'a CassKeyspace
 // mutation/free: https://datastax.github.io/cpp-driver/topics/#thread-safety
 unsafe impl Send for FunctionIterator<'_> {}
 unsafe impl Sync for FunctionIterator<'_> {}
+
+impl Drop for FunctionIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
 
 impl LendingIterator for FunctionIterator<'_> {
     type Item<'a>
@@ -213,6 +272,12 @@ pub struct TableIterator<'a>(*mut _CassIterator, PhantomData<&'a CassKeyspaceMet
 unsafe impl Send for TableIterator<'_> {}
 unsafe impl Sync for TableIterator<'_> {}
 
+impl Drop for TableIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for TableIterator<'_> {
     type Item<'a>
         = TableMeta<'a>
@@ -242,6 +307,12 @@ pub struct KeyspaceIterator<'a>(*mut _CassIterator, PhantomData<&'a CassSchemaMe
 unsafe impl Send for KeyspaceIterator<'_> {}
 unsafe impl Sync for KeyspaceIterator<'_> {}
 
+impl Drop for KeyspaceIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
+
 impl LendingIterator for KeyspaceIterator<'_> {
     type Item<'a>
         = KeyspaceMeta<'a>
@@ -270,6 +341,12 @@ pub struct ColumnIterator<'a>(*mut _CassIterator, PhantomData<&'a CassTableMeta>
 // mutation/free: https://datastax.github.io/cpp-driver/topics/#thread-safety
 unsafe impl Send for ColumnIterator<'_> {}
 unsafe impl Sync for ColumnIterator<'_> {}
+
+impl Drop for ColumnIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
 
 impl LendingIterator for ColumnIterator<'_> {
     type Item<'a>
@@ -302,6 +379,12 @@ pub struct FieldIterator<'a>(*mut _CassIterator, PhantomData<&'a CassTableMeta>)
 // mutation/free: https://datastax.github.io/cpp-driver/topics/#thread-safety
 unsafe impl Send for FieldIterator<'_> {}
 unsafe impl Sync for FieldIterator<'_> {}
+
+impl Drop for FieldIterator<'_> {
+    fn drop(&mut self) {
+        unsafe { cass_iterator_free(self.0) }
+    }
+}
 
 impl LendingIterator for FieldIterator<'_> {
     type Item<'a>

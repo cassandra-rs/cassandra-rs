@@ -679,3 +679,59 @@ async fn test_statement_timeout() {
     assert_eq!("keyspace_name", result.column_name(0).unwrap());
     assert_eq!("table_name", result.column_name(1).unwrap());
 }
+
+#[tokio::test]
+async fn test_tuple_get_set() -> Result<()> {
+    let session = help::create_test_session().await;
+    help::create_example_keyspace(&session).await;
+    session
+        .execute(
+            "CREATE TABLE IF NOT EXISTS examples.tuples (key text PRIMARY KEY, \
+             item frozen<tuple<text, int>>);",
+        )
+        .await?;
+    session
+        .execute("INSERT INTO examples.tuples (key, item) VALUES ('k', ('a', 1));")
+        .await?;
+    let result = session
+        .execute("SELECT item FROM examples.tuples WHERE key = 'k';")
+        .await?;
+    let row = result.first_row().unwrap();
+    let mut items = row.get_column(0)?.get_set()?;
+    assert_eq!(items.next().unwrap().get_string()?, "a");
+    assert_eq!(items.next().unwrap().get_i32()?, 1);
+    assert!(items.next().is_none());
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_user_type_meta_iter() -> Result<()> {
+    let session = help::create_test_session().await;
+    help::create_example_keyspace(&session).await;
+    create_basic_table(&session).await?;
+    // The schema metadata is refreshed asynchronously after DDL.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let schema = session.get_schema_meta();
+    let keyspace = schema.get_keyspace_by_name("examples");
+    let mut udts = keyspace.user_type_meta_iter();
+    let mut count = 0;
+    while let Some(udt) = udts.next() {
+        // Panics if the data type is not a UDT.
+        let _ = udt.new_user_type();
+        count += 1;
+    }
+    assert!(count >= 1, "expected the examples.udt type");
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_whitelist_filtering() -> Result<()> {
+    let mut cluster = Cluster::default();
+    cluster.set_contact_points("127.0.0.1")?;
+    cluster.set_whitelist_filtering(vec!["127.0.0.1".to_string()]);
+    let session = cluster.connect().await?;
+    session
+        .execute("SELECT release_version FROM system.local")
+        .await?;
+    Ok(())
+}
