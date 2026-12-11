@@ -9,8 +9,17 @@ version number is tracked in `Cargo.toml`.
 ## [Unreleased]
 
 ### Added
+- `SslTlsVersion::TLS1_3`. `Ssl::set_min_protocol_version` accepts it with driver
+  2.17.2 or later, built with OpenSSL 1.1.1 or later; other drivers return
+  `LIB_BAD_PARAMS`.
 
 ### Changed
+- Require `cassandra-cpp-sys` 2.1, whose bindings match driver 2.17.2. Driver 2.17.0
+  or later is still enough for everything except `TLS1_3`.
+- `Cluster::set_load_balance_dc_aware` documents that, from driver 2.17.2, an empty
+  `local_dc` uses the data center of the first connected node. Earlier drivers
+  reject it.
+- CI tests against driver 2.17.2.
 
 ### Fixed
 
