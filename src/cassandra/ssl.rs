@@ -62,12 +62,15 @@ pub enum SslTlsVersion {
     TLS1_1,
     /// TLS 1.2.
     TLS1_2,
+    /// TLS 1.3. Requires driver 2.17.2 or later, built with OpenSSL 1.1.1 or later.
+    TLS1_3,
 }
 
 enhance_nullary_enum!(SslTlsVersion, CassSslTlsVersion_, {
     (TLS1, CASS_SSL_VERSION_TLS1, "TLS1"),
     (TLS1_1, CASS_SSL_VERSION_TLS1_1, "TLS1_1"),
     (TLS1_2, CASS_SSL_VERSION_TLS1_2, "TLS1_2"),
+    (TLS1_3, CASS_SSL_VERSION_TLS1_3, "TLS1_3"),
 });
 
 /// Describes the SSL configuration of a cluster.
@@ -150,6 +153,9 @@ impl Ssl {
     }
 
     /// Set minimum TLS version. This helps avoid TLS downgrade attacks.
+    ///
+    /// Returns `LIB_BAD_PARAMS` if the driver does not support the version, for
+    /// example `TLS1_3` with a driver earlier than 2.17.2.
     pub fn set_min_protocol_version(
         &mut self,
         min_tls_version: SslTlsVersion,

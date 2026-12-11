@@ -14,6 +14,21 @@ version number is tracked in `Cargo.toml`.
 
 ### Fixed
 
+## [4.1.0] - 2026-12-11
+
+### Added
+- `SslTlsVersion::TLS1_3`. `Ssl::set_min_protocol_version` accepts it with driver
+  2.17.2 or later, built with OpenSSL 1.1.1 or later; other drivers return
+  `LIB_BAD_PARAMS`.
+
+### Changed
+- Require `cassandra-cpp-sys` 2.1, whose bindings match driver 2.17.2. Driver 2.17.0
+  or later is still enough for everything except `TLS1_3`.
+- `Cluster::set_load_balance_dc_aware` documents that, from driver 2.17.2, an empty
+  `local_dc` uses the data center of the first connected node. Earlier drivers
+  reject it.
+- CI tests against driver 2.17.2.
+
 ## [4.0.0] - 2026-12-08
 
 This is a breaking release. It requires `cassandra-cpp-sys` 2.0. See
@@ -419,7 +434,8 @@ First release of https://github.com/Metaswitch/cassandra-rs
 ## [0.8.1] - 2016-12-13
 Last release of https://github.com/tupshin/cassandra-rs
 
-[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/4.0.0...HEAD
+[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/4.1.0...HEAD
+[4.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/4.0.0...4.1.0
 [4.0.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...4.0.0
 [3.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...3.1.0
 [3.0.2]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.1...3.0.2

@@ -143,6 +143,16 @@ fn test_using_min_tls_version() {
         .expect("Failed to set TLS Version");
     ssl.set_min_protocol_version(SslTlsVersion::TLS1_2)
         .expect("Failed to set TLS Version");
+    ssl.set_min_protocol_version(SslTlsVersion::TLS1_3)
+        .expect("Failed to set TLS Version");
+}
+
+#[test]
+fn test_load_balance_dc_aware_empty_local_dc() {
+    let mut cluster = Cluster::default();
+    cluster
+        .set_load_balance_dc_aware("", 0, false)
+        .expect("An empty local DC should select the DC of the first connected node");
 }
 
 #[test]
