@@ -148,6 +148,14 @@ fn test_using_min_tls_version() {
 }
 
 #[test]
+fn test_load_balance_dc_aware_empty_local_dc() {
+    let mut cluster = Cluster::default();
+    cluster
+        .set_load_balance_dc_aware("", 0, false)
+        .expect("An empty local DC should select the DC of the first connected node");
+}
+
+#[test]
 fn test_histogram_refresh_interval() {
     let mut cluster = Cluster::default();
     cluster
