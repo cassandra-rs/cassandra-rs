@@ -9,6 +9,14 @@ version number is tracked in `Cargo.toml`.
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Fixed
+
+## [4.1.0] - 2026-12-11
+
+### Added
 - `SslTlsVersion::TLS1_3`. `Ssl::set_min_protocol_version` accepts it with driver
   2.17.2 or later, built with OpenSSL 1.1.1 or later; other drivers return
   `LIB_BAD_PARAMS`.
@@ -20,8 +28,6 @@ version number is tracked in `Cargo.toml`.
   `local_dc` uses the data center of the first connected node. Earlier drivers
   reject it.
 - CI tests against driver 2.17.2.
-
-### Fixed
 
 ## [4.0.0] - 2026-12-08
 
@@ -428,7 +434,8 @@ First release of https://github.com/Metaswitch/cassandra-rs
 ## [0.8.1] - 2016-12-13
 Last release of https://github.com/tupshin/cassandra-rs
 
-[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/4.0.0...HEAD
+[Unreleased]: https://github.com/cassandra-rs/cassandra-rs/compare/4.1.0...HEAD
+[4.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/4.0.0...4.1.0
 [4.0.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.1.0...4.0.0
 [3.1.0]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.2...3.1.0
 [3.0.2]: https://github.com/cassandra-rs/cassandra-rs/compare/3.0.1...3.0.2
