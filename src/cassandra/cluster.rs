@@ -371,7 +371,9 @@ impl Cluster {
     /// query plans. If relying on this mechanism, be sure to use only contact
     /// points from the local DC.
     ///
-    /// `local_dc` must not be empty.
+    /// With driver 2.17.2 or later, an empty `local_dc` uses the data center of
+    /// the first connected node; the driver recommends this over naming the DC.
+    /// Earlier drivers return `LIB_BAD_PARAMS` for an empty `local_dc`.
     ///
     /// The `used_hosts_per_remote_dc` and `allow_remote_dcs_for_local_cl`
     /// parameters are deprecated in the driver: its remote DC settings are not
