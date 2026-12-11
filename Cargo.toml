@@ -15,7 +15,7 @@ edition = "2018"
 [dependencies]
 slog = { version = "2", optional = true }
 log = { version = "0.4.17", optional = true }
-cassandra-cpp-sys = "2.0"
+cassandra-cpp-sys = "2.1"
 uuid = "1.0"
 error-chain = "0.12"
 parking_lot = "0.12"

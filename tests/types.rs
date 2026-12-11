@@ -143,6 +143,8 @@ fn test_using_min_tls_version() {
         .expect("Failed to set TLS Version");
     ssl.set_min_protocol_version(SslTlsVersion::TLS1_2)
         .expect("Failed to set TLS Version");
+    ssl.set_min_protocol_version(SslTlsVersion::TLS1_3)
+        .expect("Failed to set TLS Version");
 }
 
 #[test]
