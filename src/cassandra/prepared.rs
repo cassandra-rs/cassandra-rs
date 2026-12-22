@@ -1,6 +1,6 @@
 use crate::cassandra::error::*;
 use crate::cassandra::statement::Statement;
-use crate::cassandra::util::{Protected, ProtectedInner, ProtectedWithSession};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner, ProtectedWithSession};
 use crate::{cassandra::data_type::ConstDataType, Session};
 
 use crate::cassandra_sys::cass_prepared_bind;
@@ -10,7 +10,7 @@ use crate::cassandra_sys::cass_prepared_parameter_data_type_by_name_n;
 use crate::cassandra_sys::cass_prepared_parameter_name;
 use crate::cassandra_sys::CassPrepared as _PreparedStatement;
 use std::os::raw::c_char;
-use std::{slice, str};
+use std::str;
 
 /// A statement that has been prepared against at least one Cassandra node.
 /// Instances of this class should not be created directly, but through Session.prepare().
@@ -67,26 +67,21 @@ impl PreparedStatement {
         unsafe {
             cass_prepared_parameter_name(self.0, index, &mut name, &mut name_length)
                 .to_result(())
-                .and_then(|_| {
-                    Ok(str::from_utf8(slice::from_raw_parts(
-                        name as *const u8,
-                        name_length,
-                    ))?)
-                })
+                .and_then(|_| Ok(str::from_utf8(raw_slice(name as *const u8, name_length))?))
         }
     }
 
     /// Gets the data type of a parameter at the specified index.
     ///
     /// Returns a reference to the data type of the parameter.
-    pub fn parameter_data_type(&self, index: usize) -> ConstDataType {
+    pub fn parameter_data_type(&self, index: usize) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_prepared_parameter_data_type(self.0, index)) }
     }
 
     /// Gets the data type of a parameter for the specified name.
     ///
     /// Returns a reference to the data type of the parameter.
-    pub fn parameter_data_type_by_name(&self, name: &str) -> ConstDataType {
+    pub fn parameter_data_type_by_name(&self, name: &str) -> ConstDataType<'_> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
             ConstDataType::build(cass_prepared_parameter_data_type_by_name_n(

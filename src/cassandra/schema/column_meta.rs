@@ -1,7 +1,7 @@
 use crate::cassandra::data_type::ConstDataType;
 
 use crate::cassandra::iterator::FieldIterator;
-use crate::cassandra::util::{Protected, ProtectedInner};
+use crate::cassandra::util::{raw_slice, Protected, ProtectedInner};
 use crate::cassandra::value::Value;
 use crate::cassandra_sys::cass_column_meta_data_type;
 use crate::cassandra_sys::cass_column_meta_field_by_name_n;
@@ -13,7 +13,6 @@ use crate::cassandra_sys::CassColumnType as _CassColumnType;
 
 use std::marker::PhantomData;
 use std::os::raw::c_char;
-use std::slice;
 use std::str;
 
 /// Column metadata
@@ -49,7 +48,7 @@ impl<'a> ColumnMeta<'a> {
         let mut name_length = 0;
         unsafe {
             cass_column_meta_name(self.0, &mut name, &mut name_length);
-            let slice = slice::from_raw_parts(name as *const u8, name_length);
+            let slice = raw_slice(name as *const u8, name_length);
             str::from_utf8(slice).expect("must be utf8").to_owned()
         }
     }

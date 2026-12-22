@@ -80,7 +80,7 @@ impl Drop for UserType {
 
 impl UserType {
     /// Gets the data type of a user defined type.
-    pub fn data_type(&self) -> ConstDataType {
+    pub fn data_type(&self) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_user_type_data_type(self.0)) }
     }
 

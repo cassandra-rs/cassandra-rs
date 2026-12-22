@@ -12,7 +12,7 @@ fn insert_into_async(
     session: &Session,
     key: String,
     count: usize,
-) -> Result<Vec<BoxFuture<Result<CassResult>>>> {
+) -> Result<Vec<BoxFuture<'_, Result<CassResult>>>> {
     let mut futures: Vec<BoxFuture<Result<CassResult>>> = Vec::new();
     for i in 0..count {
         let key: &str = &(key.clone() + &i.to_string());

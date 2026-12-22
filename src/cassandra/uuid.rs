@@ -88,17 +88,20 @@ impl Display for Uuid {
 }
 
 impl Uuid {
-    /// Generates a V1 (time) UUID for the specified time.
+    /// Sets the UUID to the minimum V1 (time) value for the specified time,
+    /// in milliseconds since the Unix epoch.
     pub fn min_from_time(&mut self, time: u64) {
         unsafe { cass_uuid_min_from_time(time, &mut self.0) }
     }
 
-    /// Sets the UUID to the minimum V1 (time) value for the specified tim
+    /// Sets the UUID to the maximum V1 (time) value for the specified time,
+    /// in milliseconds since the Unix epoch.
     pub fn max_from_time(&mut self, time: u64) {
         unsafe { cass_uuid_max_from_time(time, &mut self.0) }
     }
 
-    /// Gets the timestamp for a V1 UUID
+    /// Gets the timestamp for a V1 UUID, in milliseconds since the Unix epoch.
+    /// Returns 0 for a UUID of any other version.
     pub fn timestamp(&self) -> u64 {
         unsafe { cass_uuid_timestamp(self.0) }
     }
