@@ -8,14 +8,14 @@ keywords = [ "Cassandra", "binding", "CQL", "client", "database" ]
 categories = [ "api-bindings", "database", "external-ffi-bindings", "asynchronous" ]
 license = "Apache-2.0"
 name = "cassandra-cpp"
-version = "4.0.1-pre"
+version = "4.1.0"
 authors = ["Keith Wansbrough <keithw@lochan.org>"]
 edition = "2018"
 
 [dependencies]
 slog = { version = "2", optional = true }
 log = { version = "0.4.17", optional = true }
-cassandra-cpp-sys = "2.0"
+cassandra-cpp-sys = "2.1"
 uuid = "1.0"
 error-chain = "0.12"
 parking_lot = "0.12"
