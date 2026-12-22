@@ -167,7 +167,7 @@ impl UserTypeIterator<'_> {
         }
     }
 
-    fn get_field_value(&self) -> Value {
+    fn get_field_value(&self) -> Value<'_> {
         unsafe { Value::build(cass_iterator_get_user_type_field_value(self.0)) }
     }
 }
@@ -585,7 +585,7 @@ impl LendingIterator for SetIterator<'_> {
 }
 
 impl SetIterator<'_> {
-    fn get_value(&self) -> Value {
+    fn get_value(&self) -> Value<'_> {
         unsafe { Value::build(cass_iterator_get_value(self.0)) }
     }
 }
@@ -605,15 +605,15 @@ unsafe impl Send for MapIterator<'_> {}
 unsafe impl Sync for MapIterator<'_> {}
 
 impl MapIterator<'_> {
-    fn get_key(&self) -> Value {
+    fn get_key(&self) -> Value<'_> {
         unsafe { Value::build(cass_iterator_get_map_key(self.0)) }
     }
-    fn get_value(&self) -> Value {
+    fn get_value(&self) -> Value<'_> {
         unsafe { Value::build(cass_iterator_get_map_value(self.0)) }
     }
 
     /// Gets the next k/v pair in the map
-    pub fn get_pair(&self) -> (Value, Value) {
+    pub fn get_pair(&self) -> (Value<'_>, Value<'_>) {
         (self.get_key(), self.get_value())
     }
 }

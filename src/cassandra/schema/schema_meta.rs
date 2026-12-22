@@ -43,7 +43,7 @@ impl SchemaMeta {
     }
 
     /// Gets the keyspace metadata for the provided keyspace name.
-    pub fn get_keyspace_by_name(&self, keyspace: &str) -> KeyspaceMeta {
+    pub fn get_keyspace_by_name(&self, keyspace: &str) -> KeyspaceMeta<'_> {
         // TODO: can return NULL
         unsafe {
             let keyspace_ptr = keyspace.as_ptr() as *const c_char;
@@ -56,7 +56,7 @@ impl SchemaMeta {
     }
 
     /// Returns an iterator over the keyspaces in this schema
-    pub fn keyspace_iter(&self) -> KeyspaceIterator {
+    pub fn keyspace_iter(&self) -> KeyspaceIterator<'_> {
         unsafe { KeyspaceIterator::build(cass_iterator_keyspaces_from_schema_meta(self.0)) }
     }
 }

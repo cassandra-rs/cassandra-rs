@@ -245,7 +245,7 @@ impl DataType {
     /// <b>Note:</b> Only valid for UDT, tuple and collection data types.
     ///
     /// Panics if the index is out of range or the data type has no sub-types.
-    pub fn sub_data_type(&self, index: usize) -> ConstDataType {
+    pub fn sub_data_type(&self, index: usize) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_data_type_sub_data_type(self.0, index)) }
     }
 
@@ -255,7 +255,7 @@ impl DataType {
     /// <b>Note:</b> Only valid for UDT data types.
     ///
     /// Panics if the field does not exist or the data type is not a UDT.
-    pub fn sub_data_type_by_name<S>(&self, name: S) -> ConstDataType
+    pub fn sub_data_type_by_name<S>(&self, name: S) -> ConstDataType<'_>
     where
         S: Into<String>,
     {

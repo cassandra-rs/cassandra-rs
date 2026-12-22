@@ -74,14 +74,14 @@ impl PreparedStatement {
     /// Gets the data type of a parameter at the specified index.
     ///
     /// Returns a reference to the data type of the parameter.
-    pub fn parameter_data_type(&self, index: usize) -> ConstDataType {
+    pub fn parameter_data_type(&self, index: usize) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_prepared_parameter_data_type(self.0, index)) }
     }
 
     /// Gets the data type of a parameter for the specified name.
     ///
     /// Returns a reference to the data type of the parameter.
-    pub fn parameter_data_type_by_name(&self, name: &str) -> ConstDataType {
+    pub fn parameter_data_type_by_name(&self, name: &str) -> ConstDataType<'_> {
         unsafe {
             let name_ptr = name.as_ptr() as *const c_char;
             ConstDataType::build(cass_prepared_parameter_data_type_by_name_n(

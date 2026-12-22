@@ -116,13 +116,13 @@ impl CassResult {
     }
 
     /// Gets the column datatype at index for the specified result.
-    pub fn column_data_type(&self, index: usize) -> ConstDataType {
+    pub fn column_data_type(&self, index: usize) -> ConstDataType<'_> {
         // TODO: can return NULL
         unsafe { ConstDataType::build(cass_result_column_data_type(self.0, index)) }
     }
 
     /// Gets the first row of the result.
-    pub fn first_row(&self) -> Option<Row> {
+    pub fn first_row(&self) -> Option<Row<'_>> {
         unsafe {
             match self.row_count() {
                 0 => None,
@@ -165,7 +165,7 @@ impl CassResult {
 
     /// Creates a new iterator for the specified result. This can be
     /// used to iterate over rows in the result.
-    pub fn iter(&self) -> ResultIterator {
+    pub fn iter(&self) -> ResultIterator<'_> {
         unsafe {
             ResultIterator(
                 cass_iterator_from_result(self.0),
@@ -232,7 +232,7 @@ impl LendingIterator for ResultIterator<'_> {
 
 impl ResultIterator<'_> {
     /// Gets the current row in the result set
-    pub fn get_row(&self) -> Row {
+    pub fn get_row(&self) -> Row<'_> {
         unsafe { Row::build(cass_iterator_get_row(self.0)) }
     }
 }

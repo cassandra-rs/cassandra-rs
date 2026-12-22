@@ -27,6 +27,10 @@ tokio = { version = "1.0", features = ["rt", "rt-multi-thread", "macros", "test-
 futures = "0.3.1"
 logtest = "2.0.0"
 
+[lints.rust]
+# error_chain's macros expand to `#[cfg(has_error_description_deprecated)]` in this crate.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(has_error_description_deprecated)"] }
+
 [features]
 default = ["slog", "log"]
 # Deprecated: does nothing. `Ssl::set_min_protocol_version` is always available since 3.1.0.

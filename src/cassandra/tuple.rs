@@ -73,7 +73,7 @@ impl Tuple {
     }
 
     /// Gets the data type of a tuple.
-    pub fn data_type(&mut self) -> ConstDataType {
+    pub fn data_type(&mut self) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_tuple_data_type(self.0)) }
     }
 

@@ -67,7 +67,7 @@ pub trait CassCollection: Sized {
     fn new_from_data_type(value: DataType, item_count: usize) -> Self;
 
     /// Gets the data type of a collection.
-    fn data_type(&self) -> ConstDataType;
+    fn data_type(&self) -> ConstDataType<'_>;
 
     /// Appends a "tinyint" to the collection.
     fn append_int8(&mut self, value: i8) -> Result<&mut Self>;
@@ -200,7 +200,7 @@ impl CassCollection for List {
     }
 
     /// Gets the data type of a collection.
-    fn data_type(&self) -> ConstDataType {
+    fn data_type(&self) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_collection_data_type(self.inner())) }
     }
 
@@ -337,7 +337,7 @@ impl CassCollection for Set {
         }
     }
     /// Gets the data type of a collection.
-    fn data_type(&self) -> ConstDataType {
+    fn data_type(&self) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_collection_data_type(self.inner())) }
     }
 
@@ -470,7 +470,7 @@ impl CassCollection for Map {
     }
 
     /// Gets the data type of a collection.
-    fn data_type(&self) -> ConstDataType {
+    fn data_type(&self) -> ConstDataType<'_> {
         unsafe { ConstDataType::build(cass_collection_data_type(self.inner())) }
     }
 
