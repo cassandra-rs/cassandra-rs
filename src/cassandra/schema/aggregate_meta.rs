@@ -77,10 +77,13 @@ impl<'a> AggregateMeta<'a> {
         unsafe { cass_aggregate_meta_argument_count(self.0) }
     }
 
-    /// Gets the aggregate's argument type for the provided index.
-    pub fn argument_type(&self, index: usize) -> ConstDataType<'a> {
-        // TODO: can return NULL
-        unsafe { ConstDataType::build(cass_aggregate_meta_argument_type(self.0, index)) }
+    /// Gets the aggregate's argument type for the provided index, or `None` if
+    /// the index is out of range.
+    pub fn argument_type(&self, index: usize) -> Option<ConstDataType<'a>> {
+        unsafe {
+            let data_type = cass_aggregate_meta_argument_type(self.0, index);
+            (!data_type.is_null()).then(|| ConstDataType::build(data_type))
+        }
     }
 
     /// Gets the return type of the aggregate.

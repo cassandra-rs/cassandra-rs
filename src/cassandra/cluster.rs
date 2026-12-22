@@ -24,18 +24,10 @@ use crate::cassandra_sys::cass_cluster_set_latency_aware_routing_settings;
 use crate::cassandra_sys::cass_cluster_set_load_balance_dc_aware_n;
 use crate::cassandra_sys::cass_cluster_set_load_balance_round_robin;
 use crate::cassandra_sys::cass_cluster_set_local_address_n;
-use crate::cassandra_sys::cass_cluster_set_max_concurrent_creation;
-use crate::cassandra_sys::cass_cluster_set_max_concurrent_requests_threshold;
-use crate::cassandra_sys::cass_cluster_set_max_connections_per_host;
-use crate::cassandra_sys::cass_cluster_set_max_requests_per_flush;
 use crate::cassandra_sys::cass_cluster_set_num_threads_io;
-use crate::cassandra_sys::cass_cluster_set_pending_requests_high_water_mark;
-use crate::cassandra_sys::cass_cluster_set_pending_requests_low_water_mark;
 use crate::cassandra_sys::cass_cluster_set_port;
 use crate::cassandra_sys::cass_cluster_set_protocol_version;
-use crate::cassandra_sys::cass_cluster_set_queue_size_event;
 use crate::cassandra_sys::cass_cluster_set_queue_size_io;
-use crate::cassandra_sys::cass_cluster_set_reconnect_wait_time;
 use crate::cassandra_sys::cass_cluster_set_request_timeout;
 use crate::cassandra_sys::cass_cluster_set_resolve_timeout;
 use crate::cassandra_sys::cass_cluster_set_retry_policy;
@@ -47,8 +39,6 @@ use crate::cassandra_sys::cass_cluster_set_token_aware_routing;
 use crate::cassandra_sys::cass_cluster_set_token_aware_routing_shuffle_replicas;
 use crate::cassandra_sys::cass_cluster_set_use_schema;
 use crate::cassandra_sys::cass_cluster_set_whitelist_filtering_n;
-use crate::cassandra_sys::cass_cluster_set_write_bytes_high_water_mark;
-use crate::cassandra_sys::cass_cluster_set_write_bytes_low_water_mark;
 use crate::cassandra_sys::cass_false;
 
 use crate::cassandra_sys::cass_session_connect;
@@ -249,14 +239,6 @@ impl Cluster {
         unsafe { cass_cluster_set_queue_size_io(self.0, queue_size).to_result(self) }
     }
 
-    /// Sets the size of the fixed size queue that stores events.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_queue_size_event(&mut self, queue_size: u32) -> Result<&mut Self> {
-        unsafe { cass_cluster_set_queue_size_event(self.0, queue_size).to_result(self) }
-    }
-
     /// Sets the number of connections made to each server in each
     /// IO thread.
     ///
@@ -266,101 +248,6 @@ impl Cluster {
     pub fn set_core_connections_per_host(&mut self, num_connections: u32) -> Result<&mut Self> {
         unsafe {
             cass_cluster_set_core_connections_per_host(self.0, num_connections).to_result(self)
-        }
-    }
-
-    /// Sets the maximum number of connections made to each server in each
-    /// IO thread.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_max_connections_per_host(&mut self, num_connections: u32) -> Result<&mut Self> {
-        unsafe {
-            cass_cluster_set_max_connections_per_host(self.0, num_connections).to_result(self)
-        }
-    }
-
-    /// Sets the amount of time to wait before attempting to reconnect, in milliseconds.
-    ///
-    /// Deprecated: use [`Cluster::set_constant_reconnect`] instead. Calling this
-    /// method replaces the default exponential reconnection policy with a constant
-    /// delay of `wait_time` milliseconds.
-    #[deprecated(note = "use set_constant_reconnect instead")]
-    pub fn set_reconnect_wait_time(&mut self, wait_time: u32) -> &Self {
-        unsafe {
-            cass_cluster_set_reconnect_wait_time(self.0, wait_time);
-        }
-        self
-    }
-
-    /// Sets the maximum number of connections that will be created concurrently.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_max_concurrent_creation(&mut self, num_connections: u32) -> Result<&mut Self> {
-        unsafe { cass_cluster_set_max_concurrent_creation(self.0, num_connections).to_result(self) }
-    }
-
-    /// Sets the threshold for the maximum number of concurrent requests in-flight
-    /// on a connection before creating a new connection.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_max_concurrent_requests_threshold(
-        &mut self,
-        num_requests: u32,
-    ) -> Result<&mut Self> {
-        unsafe {
-            cass_cluster_set_max_concurrent_requests_threshold(self.0, num_requests).to_result(self)
-        }
-    }
-
-    /// Sets the maximum number of requests processed by an IO worker
-    /// per flush.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_max_requests_per_flush(&mut self, num_requests: u32) -> Result<&mut Self> {
-        unsafe { cass_cluster_set_max_requests_per_flush(self.0, num_requests).to_result(self) }
-    }
-
-    /// Sets the high water mark for the number of bytes outstanding
-    /// on a connection.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_write_bytes_high_water_mark(&mut self, num_bytes: u32) -> Result<&mut Self> {
-        unsafe { cass_cluster_set_write_bytes_high_water_mark(self.0, num_bytes).to_result(self) }
-    }
-
-    /// Sets the low water mark for the number of bytes outstanding
-    /// on a connection.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_write_bytes_low_water_mark(&mut self, num_bytes: u32) -> Result<&mut Self> {
-        unsafe { cass_cluster_set_write_bytes_low_water_mark(self.0, num_bytes).to_result(self) }
-    }
-
-    /// Sets the high water mark for the number of requests queued waiting
-    /// for a connection in a connection pool.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_pending_requests_high_water_mark(&mut self, num_requests: u32) -> Result<&mut Self> {
-        unsafe {
-            cass_cluster_set_pending_requests_high_water_mark(self.0, num_requests).to_result(self)
-        }
-    }
-
-    /// Sets the low water mark for the number of requests queued waiting
-    /// for a connection in a connection pool.
-    ///
-    /// Deprecated: this setting has no effect in driver 2.10 and later.
-    #[deprecated(note = "has no effect since driver 2.10 and will be removed")]
-    pub fn set_pending_requests_low_water_mark(&mut self, num_requests: u32) -> Result<&mut Self> {
-        unsafe {
-            cass_cluster_set_pending_requests_low_water_mark(self.0, num_requests).to_result(self)
         }
     }
 
@@ -410,9 +297,9 @@ impl Cluster {
     /// - `base_delay`: 2000ms
     /// - `max_delay`: 600000ms (10 minutes)
     ///
-    /// Both delays are used with millisecond precision. The driver ignores the call
-    /// (and keeps the previous policy) if either delay is 1ms or less, or if
-    /// `max_delay` is less than `base_delay`.
+    /// Both delays are used with millisecond precision. Returns an error (and keeps
+    /// the previous policy) if either delay is 1ms or less, or if `max_delay` is
+    /// less than `base_delay`.
     ///
     /// <b>Note:</b> A random amount of jitter (+/- 15%) will be added to the pure
     /// exponential delay value. This helps to prevent situations where multiple
@@ -423,15 +310,15 @@ impl Cluster {
         &mut self,
         base_delay: Duration,
         max_delay: Duration,
-    ) -> &Self {
+    ) -> Result<&mut Self> {
         unsafe {
             cass_cluster_set_exponential_reconnect(
                 self.0,
                 base_delay.as_millis() as u64,
                 max_delay.as_millis() as u64,
-            );
+            )
+            .to_result(self)
         }
-        self
     }
 
     /// Configures the cluster to use a reconnection policy that waits a constant
@@ -489,7 +376,7 @@ impl Cluster {
     /// The `used_hosts_per_remote_dc` and `allow_remote_dcs_for_local_cl`
     /// parameters are deprecated in the driver: its remote DC settings are not
     /// suitable for most scenarios that need DC failover. Pass `0` and `false`.
-    pub fn set_load_balance_dc_aware<S>(
+    pub fn set_load_balance_dc_aware(
         &mut self,
         local_dc: &str,
         used_hosts_per_remote_dc: u32,

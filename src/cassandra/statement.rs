@@ -461,17 +461,19 @@ impl Statement {
     }
 
     /// Sets the statement's timeout for waiting for a response from a node.
-    /// Some(Duration::milliseconds(0)) sets no timeout, and None disables it
-    /// (to use the cluster-level request timeout).
-    pub fn set_statement_request_timeout(&mut self, timeout: Option<Duration>) -> &mut Self {
+    /// `Some(Duration::ZERO)` sets no timeout, and `None` uses the cluster-level
+    /// request timeout. The timeout is used with millisecond precision.
+    pub fn set_statement_request_timeout(
+        &mut self,
+        timeout: Option<Duration>,
+    ) -> Result<&mut Self> {
         unsafe {
             let timeout_millis = match timeout {
-                None => CASS_UINT64_MAX as u64,
+                None => CASS_UINT64_MAX,
                 Some(time) => time.as_millis() as u64,
             };
-            cass_statement_set_request_timeout(self.inner(), timeout_millis);
+            cass_statement_set_request_timeout(self.inner(), timeout_millis).to_result(self)
         }
-        self
     }
 
     /// Sets the statement's retry policy.

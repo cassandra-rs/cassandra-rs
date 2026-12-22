@@ -54,6 +54,7 @@ use std::str;
 #[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
 #[allow(missing_docs)] // Meanings are defined in CQL documentation.
 #[allow(non_camel_case_types)] // Names are traditional.
+#[non_exhaustive]
 pub enum ValueType {
     UNKNOWN,
     CUSTOM,
@@ -114,7 +115,7 @@ enhance_nullary_enum!(ValueType, CassValueType_, {
     (SET, CASS_VALUE_TYPE_SET, "SET"),
     (UDT, CASS_VALUE_TYPE_UDT, "UDT"),
     (TUPLE, CASS_VALUE_TYPE_TUPLE, "TUPLE"),
-}, omit { CASS_VALUE_TYPE_LAST_ENTRY });
+}, unknown => UNKNOWN);
 
 /// A single primitive value or a collection of values.
 //
